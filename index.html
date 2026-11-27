@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TD Projection Designer</title>
+<meta name="description" content="Edge-blended projection planning for corporate events: overlap, blend pixels and canvas resolution.">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TD Projection">
+<style>
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel-2: #f0f2f5;
+  --text: #16191f;
+  --muted: #5b6472;
+  --border: #d5d9e0;
+  --accent: #1f5fbf;
+  --accent-text: #ffffff;
+  --ok: #1d7a3a;
+  --ok-bg: #e3f4e8;
+  --bad: #b3261e;
+  --bad-bg: #fbe5e3;
+  --warn: #8a5a00;
+  --warn-bg: #fff3d6;
+  --header: #14213d;
+  --header-text: #ffffff;
+  --formula: #4a5361;
+  --screen-line: #111111;
+  --offscreen: rgba(0,0,0,0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --panel: #1b1e24;
+    --panel-2: #23272f;
+    --text: #e8eaee;
+    --muted: #9aa3b2;
+    --border: #343a45;
+    --accent: #5b9bff;
+    --accent-text: #0b1220;
+    --ok: #5fd38a;
+    --ok-bg: #143221;
+    --bad: #ff8a80;
+    --bad-bg: #3a1714;
+    --warn: #ffc857;
+    --warn-bg: #3a2c0c;
+    --header: #0b1220;
+    --header-text: #e8eaee;
+    --formula: #aab3c2;
+    --screen-line: #ffffff;
+    --offscreen: rgba(0,0,0,0.55);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+button, input, select { font: inherit; color: inherit; }
+header.app {
+  background: var(--header);
+  color: var(--header-text);
+  padding: 10px 16px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+header.app h1 { font-size: 18px; margin: 0; font-weight: 650; }
+header.app .ver {
+  font-size: 13px; opacity: 0.85; border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 999px; padding: 1px 8px;
+}
+header.app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.chip {
+  font-size: 12px; border-radius: 999px; padding: 3px 9px; border: 0; cursor: default;
+  background: rgba(255,255,255,0.12); color: var(--header-text); white-space: nowrap;
+}
+button.chip { cursor: pointer; }
+.chip.ok { background: #1d7a3a; color: #fff; }
+.chip.bad { background: #b3261e; color: #fff; }
+.chip.warn { background: #8a5a00; color: #fff; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.banner { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.banner.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
+.banner.info { background: var(--panel-2); border: 1px solid var(--border); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+.btn {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 12px; cursor: pointer; min-height: 36px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.small { padding: 4px 9px; min-height: 30px; font-size: 13px; }
+.btn.danger { color: var(--bad); }
+.panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; margin-bottom: 14px;
+}
+.show-fields { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+label.f { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+label.f > span.lbl { font-weight: 600; }
+input[type=text], input[type=number], select {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+  padding: 7px 8px; min-height: 36px; width: 100%; color: var(--text);
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input.invalid { border-color: var(--bad); background: var(--bad-bg); }
+.screen-card .card-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.screen-card .card-head input.name { font-weight: 650; font-size: 16px; flex: 1 1 200px; }
+.screen-body { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 16px; }
+@media (max-width: 820px) { .screen-body { grid-template-columns: 1fr; } }
+.group { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.group > .gtitle { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.errors { color: var(--bad); font-size: 13px; margin: 6px 0; }
+.warnings { color: var(--warn); font-size: 13px; margin: 6px 0; }
+.results table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.results th, .results td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.results th { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.results td.val { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.results td.formula { color: var(--formula); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; }
+.big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.canvas-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 8px; }
+.diagram { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.diagram svg { width: 100%; height: auto; display: block; max-height: 420px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 4px; border: 1px solid var(--border); }
+.fit p { margin: 4px 0; }
+.empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+details.help summary { cursor: pointer; font-weight: 650; }
+details.help { font-size: 14px; }
+details.help li { margin-bottom: 4px; }
+dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text); max-width: min(720px, calc(100vw - 32px)); width: 100%; padding: 16px; }
+dialog::backdrop { background: rgba(0,0,0,0.5); }
+dialog table { width: 100%; border-collapse: collapse; font-size: 13px; }
+dialog td, dialog th { border-bottom: 1px solid var(--border); padding: 5px; text-align: left; vertical-align: top; }
+.pass { color: var(--ok); font-weight: 700; }
+.fail { color: var(--bad); font-weight: 700; }
+.toast {
+  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: var(--header); color: var(--header-text); padding: 9px 14px; border-radius: 8px;
+  font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 16px 30px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel-2); padding: 6px 12px; cursor: pointer; min-height: 34px; }
+.seg button.on { background: var(--accent); color: var(--accent-text); }
+@media (max-width: 600px) {
+  .results table, .results tbody, .results tr { display: block; }
+  .results thead { display: none; }
+  .results tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .results td { border: 0; padding: 0 4px; }
+  .results td.formula { grid-column: 1 / -1; }
+}
+@media print { header.app, .toolbar, footer, .btn { display: none !important; } }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>TD Projection Designer</h1>
+  <span class="ver" id="ver">v—</span>
+  <div class="chips">
+    <button class="chip" id="chipTests" type="button" title="Show the blend-math self-test results">Self-tests…</button>
+    <span class="chip" id="chipNet" title="Network status">…</span>
+    <span class="chip" id="chipOffline" title="Whether the app is stored on this device for offline use">…</span>
+    <span class="chip" id="chipSaved" title="Your show is saved automatically on this device">…</span>
+  </div>
+</header>
+
+<main>
+  <div id="testBanner"></div>
+  <div id="updateBanner"></div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btnAdd" type="button">+ Add screen</button>
+    <button class="btn" id="btnSaveFile" type="button">Save show file</button>
+    <button class="btn" id="btnOpenFile" type="button">Open show file</button>
+    <button class="btn" id="btnNew" type="button">New show</button>
+    <button class="btn" id="btnInstall" type="button" hidden>Install app</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+
+  <section class="panel">
+    <div class="show-fields">
+      <label class="f"><span class="lbl">Show name</span>
+        <input type="text" id="showName" autocomplete="off"></label>
+      <label class="f"><span class="lbl">Screen size units</span>
+        <select id="showUnits">
+          <option value="ft">Feet</option>
+          <option value="in">Inches</option>
+          <option value="m">Metres</option>
+          <option value="mm">Millimetres</option>
+        </select></label>
+    </div>
+  </section>
+
+  <div id="screens"></div>
+
+  <section class="panel">
+    <details class="help" id="help">
+      <summary>How to use this app</summary>
+      <ol>
+        <li><b>Add a screen</b> for each projection surface in the show. Give it a name (for example "Main Left").</li>
+        <li>Enter the <b>screen size</b> (width × height of the projection surface) in the units chosen above.</li>
+        <li>Enter the <b>projector native resolution</b> in pixels (for example 1920 × 1200). Take this from the manufacturer's spec sheet.</li>
+        <li>Enter the <b>grid</b>: how many projectors across (columns) and how many high (rows).</li>
+        <li>Enter the <b>horizontal overlap</b> (between side-by-side projectors) either as a percentage of one projector's width, or as a number of pixels. Use the % / px switch to choose.</li>
+        <li><b>Vertical overlap</b> (between stacked projectors, only with 2 or more rows) is set to <b>Auto</b>: like Axion's calculator, the app works out the vertical overlap that makes the canvas the same shape as the screen. Switch to <b>Manual</b> to type your own.</li>
+        <li>Read the results: <b>blend pixels</b> (how many pixels each pair of neighbouring projectors share), <b>overlap %</b>, and the <b>total canvas resolution</b> (the size of the picture your media server must output across all projectors). The grey text beside each number shows the exact formula used, so you can check it by hand.</li>
+        <li>The <b>Screen and image</b> section gives the pixel size, each projector's image size, the diagonals and the aspect ratio, using Axion's method (the canvas width is fitted to the screen width). It warns if the image is taller or shorter than the screen and can suggest the horizontal overlap that matches the screen exactly.</li>
+        <li>The <b>diagram</b> is a front view: each coloured box is one projector's image, the striped areas are blend zones, and the dashed outline is the screen.</li>
+      </ol>
+      <p><b>Saving:</b> everything is saved automatically on this device. Use <b>Save show file</b> to keep a copy (for example to email or move to another device) and <b>Open show file</b> to load one.</p>
+      <p><b>Offline:</b> after the first visit with internet, the app works with no connection. The "Offline ready" chip in the header confirms it. To install it like an app: on a laptop use the <b>Install app</b> button (Chrome/Edge); on iPhone/iPad open it in Safari, tap Share, then <b>Add to Home Screen</b>; on Android use the browser menu, <b>Install app</b>.</p>
+      <p><b>Self-tests:</b> the "Self-tests" chip runs built-in checks of the blend math every time the app opens. If any fail, a red warning appears at the top. Click the chip to see every test.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div>TD Projection Designer <span id="verFoot"></span> · All data stays on this device.</div>
+</footer>
+
+<dialog id="testDialog">
+  <h2 style="margin-top:0;font-size:18px">Blend-math self-tests</h2>
+  <div id="testDetail"></div>
+  <p style="text-align:right;margin-bottom:0"><button class="btn" type="button" id="btnCloseTests">Close</button></p>
+</dialog>
+
+<script>
+'use strict';
+/* =========================================================================
+   TD Projection Designer
+   The whole app lives in this one file. No build step.
+   ========================================================================= */
+const APP_VERSION = '1.00';
+const STORAGE_KEY = 'tdpd.show';
+const FILE_KIND = 'tdprojectiondesigner-show';
+const UNIT_MM = { ft: 304.8, in: 25.4, m: 1000, mm: 1 };   // millimetres per unit
+
+/* ---------------------------------------------------------------------------
+   BLEND MATH (pure functions; covered by the self-tests below)
+   Matches Axion's calculator (checked against Axion PDFs, see AXION_TESTS).
+
+   Horizontal (columns, native width W):
+     blend px  = overlap entered in px, OR round(W × overlap% ÷ 100)
+     overlap % = blend px ÷ W × 100
+     canvas W  = columns × W − (columns − 1) × blend px
+   Vertical, AUTO (Axion's method; rows > 1, native height H):
+     target canvas H = canvas W × screen height ÷ screen width
+     blend px        = round((rows × H − target canvas H) ÷ (rows − 1))
+     canvas H        = rows × H − (rows − 1) × blend px
+   Vertical, MANUAL: same as horizontal, using rows and H.
+   One column (or row): no blend in that direction.
+   Overlap % shown = the % BEFORE rounding to whole pixels (entered %, or
+     exact auto overlap ÷ H × 100), which is what Axion prints; the formula
+     also gives the actual % after rounding.
+   Pixel size = screen width ÷ canvas W (canvas width fitted to screen width).
+--------------------------------------------------------------------------- */
+function fmtNum(x, maxDec) {
+  if (!isFinite(x)) return '—';
+  const d = maxDec == null ? 2 : maxDec;
+  return Number(x.toFixed(d)).toString();
+}
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; }
+
+function calcAxis(native, count, mode, value, isW) {
+  const word = isW ? 'width' : 'height';
+  const r = { blendPx: 0, pct: 0, canvas: native * count, errors: [], warnings: [], f: {} };
+  if (!(native > 0) || !Number.isInteger(native)) { r.errors.push('Native ' + word + ' must be a whole number above 0.'); return r; }
+  if (!(count >= 1) || !Number.isInteger(count)) { r.errors.push((isW ? 'Columns' : 'Rows') + ' must be a whole number, 1 or more.'); return r; }
+  if (count === 1) {
+    r.single = true;
+    r.f.blend = 'single ' + (isW ? 'column' : 'row') + ' — no blend';
+    r.f.pct = r.f.blend;
+    r.f.canvas = '1 × ' + native + ' = ' + native;
+    return r;
+  }
+  if (mode === 'percent') {
+    if (!(value >= 0) || value >= 100) { r.errors.push((isW ? 'Horizontal' : 'Vertical') + ' overlap % must be 0 or more and less than 100.'); r.badInput = true; return r; }
+    const exact = native * value / 100;
+    r.blendPx = Math.round(exact);
+    r.f.blend = 'round(' + native + ' × ' + fmtNum(value, 4) + '%) = round(' + fmtNum(exact, 4) + ') = ' + r.blendPx;
+    r.exactPx = exact;
+  } else {
+    if (!(value >= 0) || !Number.isInteger(value)) { r.errors.push((isW ? 'Horizontal' : 'Vertical') + ' overlap pixels must be a whole number, 0 or more.'); r.badInput = true; return r; }
+    if (value >= native) { r.errors.push((isW ? 'Horizontal' : 'Vertical') + ' overlap pixels must be less than the native ' + word + ' (' + native + ').'); r.badInput = true; return r; }
+    r.blendPx = value;
+    r.f.blend = 'entered = ' + value;
+  }
+  finishAxis(r, native, count);
+  return r;
+}
+function finishAxis(r, native, count) {
+  r.pct = r.blendPx / native * 100;                         // actual %, after rounding to whole pixels
+  const ex = r.exactPx == null ? r.blendPx : r.exactPx;
+  r.pctShown = ex / native * 100;                           // % before rounding: the figure Axion prints
+  r.f.pct = (ex !== r.blendPx)
+    ? fmtNum(ex, 2) + ' ÷ ' + native + ' × 100 = ' + fmtNum(r.pctShown, 3) + '% (before rounding, as Axion shows it); after rounding: ' + r.blendPx + ' ÷ ' + native + ' × 100 = ' + fmtNum(r.pct, 3) + '%'
+    : r.blendPx + ' ÷ ' + native + ' × 100 = ' + fmtNum(r.pct, 4) + '%';
+  r.canvas = count * native - (count - 1) * r.blendPx;
+  r.f.canvas = count + ' × ' + native + ' − ' + (count - 1) + ' × ' + r.blendPx + ' = ' + r.canvas;
+  if (r.pct > 50) r.warnings.push('Overlap above 50% (' + fmtNum(r.pct, 1) + '%) means projectors that are not neighbours also overlap. Check this is intended.');
+}
+
+// Vertical overlap worked out from the screen shape (Axion's method)
+function calcAxisAuto(native, count, canvasW, screenW, screenH) {
+  const r = { blendPx: 0, pct: 0, canvas: native * count, errors: [], warnings: [], f: {}, auto: true };
+  if (!(native > 0) || !Number.isInteger(native)) { r.errors.push('Native height must be a whole number above 0.'); return r; }
+  if (!(count >= 1) || !Number.isInteger(count)) { r.errors.push('Rows must be a whole number, 1 or more.'); return r; }
+  if (count === 1) return calcAxis(native, 1, 'pixels', 0, false);
+  if (!(screenW > 0) || !(screenH > 0)) { r.errors.push('Enter the screen width and height: automatic vertical overlap is worked out from the screen shape.'); return r; }
+  const target = canvasW * screenH / screenW;
+  const exact = (count * native - target) / (count - 1);
+  r.blendPx = Math.round(exact);
+  r.exactPx = exact;
+  r.f.blend = 'target canvas H = ' + canvasW + ' × ' + fmtNum(screenH, 4) + ' ÷ ' + fmtNum(screenW, 4) + ' = ' + fmtNum(target, 2) +
+    ';  round((' + count + ' × ' + native + ' − ' + fmtNum(target, 2) + ') ÷ ' + (count - 1) + ') = round(' + fmtNum(exact, 2) + ') = ' + r.blendPx;
+  if (r.blendPx < 0) { r.errors.push('The screen is too tall for ' + count + ' rows: even with no vertical overlap the projectors would not reach the full height. Add a row, or switch vertical overlap to Manual.'); return r; }
+  if (r.blendPx >= native) { r.errors.push('The screen is too short for ' + count + ' rows: the vertical overlap would need to be ' + r.blendPx + ' px, more than a whole projector. Remove rows, or switch vertical overlap to Manual.'); return r; }
+  finishAxis(r, native, count);
+  return r;
+}
+
+function calcBlend(s) {
+  const h = calcAxis(s.resW, s.cols, s.overlapMode, s.overlapH, true);
+  let v;
+  if (s.vertMode === 'manual') v = calcAxis(s.resH, s.rows, s.overlapMode, s.overlapV, false);
+  else if (h.errors.length) v = { blendPx: 0, pct: 0, canvas: 0, errors: [], warnings: [], f: {}, auto: true, blocked: true };
+  else v = calcAxisAuto(s.resH, s.rows, h.canvas, s.screenW, s.screenH);
+  return { h, v, canvasW: h.canvas, canvasH: v.canvas, errors: h.errors.concat(v.errors), warnings: h.warnings.concat(v.warnings) };
+}
+
+/* Screen and image (Axion's method: canvas width fitted to screen width). */
+function calcFit(s, b, units) {
+  if (!(s.screenW > 0) || !(s.screenH > 0) || b.errors.length) return null;
+  const ppu = b.canvasW / s.screenW;            // pixels per unit of length
+  const mmPerUnit = UNIT_MM[units] || 1;
+  const g = gcd(b.canvasW, b.canvasH);
+  const fit = {
+    ppu,
+    pixelMm: s.screenW / b.canvasW * mmPerUnit,
+    projW: s.resW / ppu, projH: s.resH / ppu,
+    blendW: b.h.blendPx / ppu, blendH: b.v.blendPx / ppu,
+    imageW: s.screenW, imageH: b.canvasH / ppu,
+    usedH: s.screenH * ppu,                       // screen height in canvas pixels
+    screenDiag: Math.hypot(s.screenW, s.screenH),
+    aspectFrac: (b.canvasW / g) + ':' + (b.canvasH / g),
+    aspect: b.canvasW / b.canvasH,
+    screenAspect: s.screenW / s.screenH,
+  };
+  fit.projDiag = Math.hypot(fit.projW, fit.projH);
+  fit.diffH = b.canvasH - fit.usedH;             // + image taller than screen, − shorter (px)
+  // Horizontal overlap that would make the canvas exactly the screen's shape
+  if (s.cols > 1) {
+    const targetW = b.canvasH * s.screenW / s.screenH;
+    const o = (s.cols * s.resW - targetW) / (s.cols - 1);
+    fit.matchH = { px: o, ok: o >= 0 && o < s.resW,
+      f: 'target canvas W = ' + b.canvasH + ' × ' + fmtNum(s.screenW, 4) + ' ÷ ' + fmtNum(s.screenH, 4) + ' = ' + fmtNum(targetW, 2) +
+         ';  overlap = (' + s.cols + ' × ' + s.resW + ' − ' + fmtNum(targetW, 2) + ') ÷ ' + (s.cols - 1) + ' = ' + fmtNum(o, 2) };
+  }
+  return fit;
+}
+
+function calcAll(s, units) { const b = calcBlend(s); return { b, fit: calcFit(s, b, units) }; }
+
+/* Results formatted the way Axion's PDF prints them (used by the Axion self-tests). */
+function axionFormat(s, units) {
+  const { b, fit } = calcAll(s, units);
+  const u = units === 'ft' ? 'ft' : units;
+  const inch = (x) => Math.round(x * UNIT_MM[units] / 25.4);
+  const ov = (a) => a.single ? 'n/a' : a.blendPx + ' px (' + a.pctShown.toFixed(1) + '%)';
+  const out = { errors: b.errors, canvas: b.canvasW + ' x ' + b.canvasH, hOverlap: ov(b.h), vOverlap: ov(b.v) };
+  if (fit) {
+    out.aspect = fit.aspectFrac + ' (' + fit.aspect.toFixed(2) + ':1)';
+    out.pixelSize = fit.pixelMm.toFixed(2) + ' mm';
+    out.projImage = fit.projW.toFixed(2) + ' x ' + fit.projH.toFixed(2) + ' ' + u;
+    out.screenDiag = fit.screenDiag.toFixed(2) + ' ' + u + ' (' + inch(fit.screenDiag) + '")';
+    out.projDiag = fit.projDiag.toFixed(2) + ' ' + u + ' (' + inch(fit.projDiag) + '")';
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
+   SELF-TESTS
+   AXION_TESTS: copied exactly from Axion "Projector Blend Configuration" PDFs.
+     Every one must keep passing. Add new ones exactly as given.
+   INTERNAL_TESTS: hand-checked arithmetic, NOT from Axion.
+--------------------------------------------------------------------------- */
+const AXION_TESTS = [
+  { name: 'Axion PDF 11/27/2026 1:28:03 PM: 3 × 1, 12 × 3 m, 25%', units: 'm',
+    input: { screenW: 12, screenH: 3, resW: 1920, resH: 1200, cols: 3, rows: 1, overlapMode: 'percent', overlapH: 25, vertMode: 'auto', overlapV: 0 },
+    expect: { canvas: '4800 x 1200', hOverlap: '480 px (25.0%)', vOverlap: 'n/a', aspect: '4:1 (4.00:1)', pixelSize: '2.50 mm',
+              projImage: '4.80 x 3.00 m', screenDiag: '12.37 m (487")', projDiag: '5.66 m (223")' } },
+  { name: 'Axion PDF 11/27/2026 1:28:29 PM: 4 × 12, 12 × 3 m, 20%', units: 'm',
+    input: { screenW: 12, screenH: 3, resW: 1920, resH: 1200, cols: 4, rows: 12, overlapMode: 'percent', overlapH: 20, vertMode: 'auto', overlapV: 0 },
+    expect: { canvas: '6528 x 1629', hOverlap: '384 px (20.0%)', vOverlap: '1161 px (96.7%)', aspect: '2176:543 (4.01:1)', pixelSize: '1.84 mm',
+              projImage: '3.53 x 2.21 m', screenDiag: '12.37 m (487")', projDiag: '4.16 m (164")' } },
+  { name: 'Axion PDF 11/27/2026 1:28:43 PM: 4 × 12, 26 × 14 m, 20%', units: 'm',
+    input: { screenW: 26, screenH: 14, resW: 1920, resH: 1200, cols: 4, rows: 12, overlapMode: 'percent', overlapH: 20, vertMode: 'auto', overlapV: 0 },
+    expect: { canvas: '6528 x 3510', hOverlap: '384 px (20.0%)', vOverlap: '990 px (82.5%)', aspect: '1088:585 (1.86:1)', pixelSize: '3.98 mm',
+              projImage: '7.65 x 4.78 m', screenDiag: '29.53 m (1163")', projDiag: '9.02 m (355")' } },
+  { name: 'Axion PDF 11/27/2026 1:28:54 PM: 4 × 12, 86 × 32 m, 20%', units: 'm',
+    input: { screenW: 86, screenH: 32, resW: 1920, resH: 1200, cols: 4, rows: 12, overlapMode: 'percent', overlapH: 20, vertMode: 'auto', overlapV: 0 },
+    expect: { canvas: '6528 x 2432', hOverlap: '384 px (20.0%)', vOverlap: '1088 px (90.7%)', aspect: '51:19 (2.68:1)', pixelSize: '13.17 mm',
+              projImage: '25.29 x 15.81 m', screenDiag: '91.76 m (3613")', projDiag: '29.83 m (1174")' } },
+];
+const INTERNAL_TESTS = [
+  { name: '3×1, 1920×1080, 15%', input: { resW: 1920, resH: 1080, cols: 3, rows: 1, overlapMode: 'percent', overlapH: 15, vertMode: 'manual', overlapV: 0 },
+    expect: { blendH: 288, blendV: 0, canvasW: 5184, canvasH: 1080, pctH: 15 } },
+  { name: '2×1, 1920×1200, 240 px', input: { resW: 1920, resH: 1200, cols: 2, rows: 1, overlapMode: 'pixels', overlapH: 240, vertMode: 'manual', overlapV: 0 },
+    expect: { blendH: 240, blendV: 0, canvasW: 3600, canvasH: 1200, pctH: 12.5 } },
+  { name: '1×1 single projector', input: { resW: 1920, resH: 1200, cols: 1, rows: 1, overlapMode: 'percent', overlapH: 20, vertMode: 'manual', overlapV: 20 },
+    expect: { blendH: 0, blendV: 0, canvasW: 1920, canvasH: 1200 } },
+  { name: '2×2, 1920×1080, 20% manual vertical', input: { resW: 1920, resH: 1080, cols: 2, rows: 2, overlapMode: 'percent', overlapH: 20, vertMode: 'manual', overlapV: 20 },
+    expect: { blendH: 384, blendV: 216, canvasW: 3456, canvasH: 1944, pctH: 20, pctV: 20 } },
+  { name: '4×1, 3840×2160, 10%', input: { resW: 3840, resH: 2160, cols: 4, rows: 1, overlapMode: 'percent', overlapH: 10, vertMode: 'manual', overlapV: 0 },
+    expect: { blendH: 384, blendV: 0, canvasW: 14208, canvasH: 2160, pctH: 10 } },
+  { name: 'Rounding: 3×1, 1920 wide, 12.34%', input: { resW: 1920, resH: 1080, cols: 3, rows: 1, overlapMode: 'percent', overlapH: 12.34, vertMode: 'manual', overlapV: 0 },
+    expect: { blendH: 237, blendV: 0, canvasW: 5286, canvasH: 1080, pctH: 12.34375 } },
+];
+
+function runSelfTests() {
+  const results = [];
+  AXION_TESTS.forEach(t => {
+    const got = axionFormat(t.input, t.units);
+    const fails = [];
+    if (got.errors.length) fails.push('errors: ' + got.errors.join(' '));
+    for (const k of Object.keys(t.expect)) if (got[k] !== t.expect[k]) fails.push(k + ': Axion says ' + t.expect[k] + ', app gives ' + got[k]);
+    results.push({ source: 'Axion', name: t.name, pass: !fails.length, fails, expect: t.expect });
+  });
+  INTERNAL_TESTS.forEach(t => {
+    const b = calcBlend(t.input);
+    const got = { blendH: b.h.blendPx, blendV: b.v.blendPx, canvasW: b.canvasW, canvasH: b.canvasH, pctH: b.h.pct, pctV: b.v.pct };
+    const fails = [];
+    if (b.errors.length) fails.push('errors: ' + b.errors.join(' '));
+    for (const k of Object.keys(t.expect)) {
+      const want = t.expect[k], have = got[k];
+      const ok = (k === 'pctH' || k === 'pctV') ? Math.abs(have - want) < 0.005 : have === want;
+      if (!ok) fails.push(k + ': expected ' + want + ', got ' + fmtNum(have, 4));
+    }
+    results.push({ source: 'Internal', name: t.name, pass: !fails.length, fails, expect: t.expect });
+  });
+  return results;
+}
+
+/* ---------------------------------------------------------------------------
+   DATA MODEL + STORAGE (on this device only)
+--------------------------------------------------------------------------- */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function newScreen(n) {
+  return {
+    id: uid(), name: 'Screen ' + n,
+    screenW: 32, screenH: 7.5,
+    resW: 1920, resH: 1200,
+    cols: 3, rows: 1,
+    overlapMode: 'percent', overlapH: 15, vertMode: 'auto', overlapV: 15,
+  };
+}
+function newShow() {
+  return { kind: FILE_KIND, appVersion: APP_VERSION, id: uid(), name: 'New Show', units: 'ft', screens: [newScreen(1)], modified: new Date().toISOString() };
+}
+
+let show = loadLocal() || newShow();
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return normaliseShow(JSON.parse(raw));
+  } catch (e) { return null; }
+}
+let saveTimer = null;
+function saveLocal() {
+  clearTimeout(saveTimer);
+  setChip('chipSaved', 'Saving…', '');
+  saveTimer = setTimeout(() => {
+    show.modified = new Date().toISOString();
+    show.appVersion = APP_VERSION;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(show));
+      setChip('chipSaved', 'Saved on device', 'ok');
+    } catch (e) {
+      setChip('chipSaved', 'Not saved!', 'bad');
+      toast('Could not save on this device (storage blocked or full). Use "Save show file" to keep your work.');
+    }
+  }, 300);
+}
+
+function num(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
+function normaliseShow(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.screens)) throw new Error('Not a TD Projection Designer show file.');
+  const units = ['ft', 'in', 'm', 'mm'].includes(o.units) ? o.units : 'ft';
+  return {
+    kind: FILE_KIND, appVersion: APP_VERSION, id: String(o.id || uid()),
+    name: String(o.name || 'Untitled Show'), units,
+    screens: o.screens.map((s, i) => ({
+      id: String(s.id || uid()), name: String(s.name || ('Screen ' + (i + 1))),
+      screenW: num(s.screenW, 0), screenH: num(s.screenH, 0),
+      resW: num(s.resW, 0), resH: num(s.resH, 0),
+      cols: num(s.cols, 1), rows: num(s.rows, 1),
+      overlapMode: s.overlapMode === 'pixels' ? 'pixels' : 'percent',
+      overlapH: num(s.overlapH, 0),
+      vertMode: s.vertMode === 'manual' ? 'manual' : 'auto',
+      overlapV: num(s.overlapV, 0),
+    })),
+    modified: o.modified || new Date().toISOString(),
+  };
+}
+
+/* ---------------------------------------------------------------------------
+   UI
+--------------------------------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setChip(id, text, cls) { const el = $(id); if (!el) return; el.textContent = text; el.className = 'chip' + (cls ? ' ' + cls : ''); }
+let toastTimer;
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+
+function unitLabel() { return show.units; }
+function fmtLen(x) {
+  if (!isFinite(x)) return '—';
+  const u = show.units;
+  if (u === 'ft') {
+    // also feet-and-inches, inches to the nearest 1/4"
+    const neg = x < 0; let totalQ = Math.round(Math.abs(x) * 12 * 4);
+    const ft = Math.floor(totalQ / 48); totalQ -= ft * 48;
+    const inch = Math.floor(totalQ / 4); const q = totalQ % 4;
+    return fmtNum(x, 2) + ' ft (' + (neg ? '−' : '') + ft + '′ ' + inch + ['', '¼', '½', '¾'][q] + '″)';
+  }
+  if (u === 'mm') return fmtNum(x, 0) + ' mm';
+  if (u === 'm') return fmtNum(x, 2) + ' m';
+  return fmtNum(x, 2) + ' in';
+}
+function fmtDiag(x) { return fmtLen(x) + (show.units === 'in' ? '' : ' · ' + Math.round(x * UNIT_MM[show.units] / 25.4) + '″'); }
+
+function renderAll() {
+  $('ver').textContent = 'v' + APP_VERSION;
+  $('verFoot').textContent = 'v' + APP_VERSION;
+  $('showName').value = show.name;
+  $('showUnits').value = show.units;
+  const wrap = $('screens');
+  wrap.innerHTML = '';
+  if (!show.screens.length) {
+    wrap.innerHTML = '<div class="panel empty">No screens yet. Click <b>+ Add screen</b> to start.</div>';
+    return;
+  }
+  show.screens.forEach((s) => wrap.appendChild(renderCard(s)));
+}
+
+function field(label, key, s, attrs) {
+  const v = s[key];
+  return '<label class="f"><span class="lbl">' + label + '</span><input type="number" inputmode="decimal" data-key="' + key + '" value="' + esc(isFinite(v) ? v : '') + '" ' + (attrs || '') + '></label>';
+}
+function seg(label, opts) {
+  return '<span class="seg" role="group" aria-label="' + label + '">' + opts.map(o =>
+    '<button type="button" data-act="' + o[0] + '" class="' + (o[2] ? 'on' : '') + '" aria-pressed="' + !!o[2] + '">' + o[1] + '</button>').join('') + '</span>';
+}
+
+function renderCard(s) {
+  const card = document.createElement('section');
+  card.className = 'panel screen-card';
+  card.dataset.id = s.id;
+  const u = unitLabel();
+  const pct = s.overlapMode === 'percent';
+  const auto = s.vertMode !== 'manual';
+  const unitTxt = pct ? '(%)' : '(px)';
+  const ovAttrs = pct ? 'min="0" max="99" step="any"' : 'min="0" step="1" inputmode="numeric"';
+  card.innerHTML =
+    '<div class="card-head">' +
+      '<input type="text" class="name" data-key="name" aria-label="Screen name" value="' + esc(s.name) + '">' +
+      '<button class="btn small" type="button" data-act="dup">Duplicate</button>' +
+      '<button class="btn small danger" type="button" data-act="del">Delete</button>' +
+    '</div>' +
+    '<div class="screen-body">' +
+      '<div class="inputs">' +
+        '<div class="group"><div class="gtitle">Screen size (' + u + ')</div><div class="row2">' +
+          field('Width', 'screenW', s, 'min="0" step="any"') + field('Height', 'screenH', s, 'min="0" step="any"') +
+        '</div></div>' +
+        '<div class="group"><div class="gtitle">Projector native resolution (px)</div><div class="row2">' +
+          field('Width', 'resW', s, 'min="1" step="1" inputmode="numeric"') + field('Height', 'resH', s, 'min="1" step="1" inputmode="numeric"') +
+        '</div><div class="hint">From the manufacturer\'s spec sheet.</div></div>' +
+        '<div class="group"><div class="gtitle">Projector grid</div><div class="row2">' +
+          field('Columns (across)', 'cols', s, 'min="1" max="20" step="1" inputmode="numeric"') + field('Rows (high)', 'rows', s, 'min="1" max="20" step="1" inputmode="numeric"') +
+        '</div></div>' +
+        '<div class="group"><div class="gtitle" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Overlap entered as' +
+          seg('Overlap entered as', [['mode-percent', '%', pct], ['mode-pixels', 'px', !pct]]) + '</div>' +
+          field('Horizontal ' + unitTxt, 'overlapH', s, ovAttrs) +
+          '<div class="hint">Between side-by-side projectors. % is a percentage of one projector\'s width.</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px">' +
+            '<span class="lbl" style="font-size:13px;font-weight:600;color:var(--muted)">Vertical</span>' +
+            seg('Vertical overlap', [['vert-auto', 'Auto', auto], ['vert-manual', 'Manual', !auto]]) + '</div>' +
+          (auto
+            ? '<div class="hint">Auto: worked out from the screen shape, the same way as Axion\'s calculator. Only used with 2 or more rows.</div>'
+            : field('Vertical ' + unitTxt, 'overlapV', s, ovAttrs) + '<div class="hint">Between stacked projectors. % is a percentage of one projector\'s height.</div>') +
+        '</div>' +
+      '</div>' +
+      '<div class="results" data-role="results"></div>' +
+    '</div>';
+  updateResults(card, s);
+  return card;
+}
+
+function updateResults(card, s) {
+  const box = card.querySelector('[data-role=results]');
+  const { b, fit } = calcAll(s, show.units);
+  card.querySelectorAll('input[type=number]').forEach(inp => inp.classList.remove('invalid'));
+  const bad = [];
+  if (!(s.resW > 0) || !Number.isInteger(s.resW)) bad.push('resW');
+  if (!(s.resH > 0) || !Number.isInteger(s.resH)) bad.push('resH');
+  if (!(s.cols >= 1) || !Number.isInteger(s.cols)) bad.push('cols');
+  if (!(s.rows >= 1) || !Number.isInteger(s.rows)) bad.push('rows');
+  if (b.h.badInput) bad.push('overlapH');
+  if (b.v.badInput) bad.push('overlapV');
+  if (!(s.screenW > 0)) bad.push('screenW');
+  if (!(s.screenH > 0)) bad.push('screenH');
+  bad.forEach(k => { const el = card.querySelector('input[data-key=' + k + ']'); if (el) el.classList.add('invalid'); });
+
+  let html = '';
+  if (b.errors.length) {
+    box.innerHTML = '<div class="errors">' + b.errors.map(esc).join('<br>') + '</div><p class="hint">Fix the highlighted values to see results.</p>';
+    return;
+  }
+  if (b.warnings.length) html += '<div class="warnings">' + b.warnings.map(esc).join('<br>') + '</div>';
+  const n = s.cols * s.rows;
+  html += '<div class="canvas-line"><span class="big" data-out="canvas">' + b.canvasW + ' × ' + b.canvasH + ' px</span>' +
+          '<span class="hint" style="margin:0">total canvas · ' + n + ' projector' + (n === 1 ? '' : 's') + ' (' + s.cols + ' × ' + s.rows + ')</span></div>';
+  const row = (name, val, f, out) => '<tr><td>' + name + '</td><td class="val"' + (out ? ' data-out="' + out + '"' : '') + '>' + val + '</td><td class="formula">' + esc(f) + '</td></tr>';
+  html += '<table><thead><tr><th>Result</th><th>Value</th><th>Formula</th></tr></thead><tbody>';
+  html += row('Blend px, horizontal', b.h.single ? '—' : b.h.blendPx + ' px', b.h.f.blend, 'blendH');
+  html += row('Overlap %, horizontal', b.h.single ? '—' : b.h.pctShown.toFixed(1) + '%', b.h.f.pct, 'pctH');
+  html += row('Blend px, vertical' + (b.v.auto && !b.v.single ? ' (auto)' : ''), b.v.single ? '—' : b.v.blendPx + ' px', b.v.f.blend, 'blendV');
+  html += row('Overlap %, vertical', b.v.single ? '—' : b.v.pctShown.toFixed(1) + '%', b.v.f.pct, 'pctV');
+  html += row('Canvas width', b.canvasW + ' px', b.h.f.canvas, 'canvasW');
+  html += row('Canvas height', b.canvasH + ' px', b.v.f.canvas, 'canvasH');
+  html += '</tbody></table>';
+  if (s.overlapMode === 'percent' && ((!b.h.single && Math.abs(b.h.pct - s.overlapH) > 1e-9) || (s.vertMode === 'manual' && !b.v.single && Math.abs(b.v.pct - s.overlapV) > 1e-9))) {
+    html += '<p class="hint">Blend pixels must be whole numbers, so the % entered is rounded to the nearest pixel. The formula beside each "Overlap %" shows the actual % after rounding.</p>';
+  }
+
+  html += '<div class="group fit" style="margin-top:12px"><div class="gtitle">Screen and image</div>';
+  if (!fit) {
+    html += '<p class="hint">Enter the screen width and height to see pixel size, image sizes and fit.</p>';
+  } else {
+    const u = unitLabel();
+    html += '<table><tbody>';
+    html += row('Pixels per ' + u, fmtNum(fit.ppu, 2), b.canvasW + ' ÷ ' + fmtNum(s.screenW, 4) + '  (canvas width fitted to screen width)');
+    html += row('Pixel size', fit.pixelMm.toFixed(2) + ' mm', fmtNum(s.screenW, 4) + ' ' + u + ' ÷ ' + b.canvasW + (u === 'mm' ? '' : ' × ' + UNIT_MM[u] + ' mm/' + u), 'pixelSize');
+    html += row('Each projector image', fmtLen(fit.projW) + ' × ' + fmtLen(fit.projH), s.resW + ' ÷ ' + fmtNum(fit.ppu, 2) + ',  ' + s.resH + ' ÷ ' + fmtNum(fit.ppu, 2), 'projImage');
+    html += row('Projector image diagonal', fmtDiag(fit.projDiag), '√(' + fmtNum(fit.projW, 3) + '² + ' + fmtNum(fit.projH, 3) + '²)');
+    if (!b.h.single) html += row('Blend zone width', fmtLen(fit.blendW), b.h.blendPx + ' ÷ ' + fmtNum(fit.ppu, 2));
+    if (!b.v.single) html += row('Blend zone height', fmtLen(fit.blendH), b.v.blendPx + ' ÷ ' + fmtNum(fit.ppu, 2));
+    html += row('Screen diagonal', fmtDiag(fit.screenDiag), '√(' + fmtNum(s.screenW, 4) + '² + ' + fmtNum(s.screenH, 4) + '²)');
+    html += row('Canvas aspect ratio', fit.aspectFrac + ' (' + fit.aspect.toFixed(2) + ':1)', b.canvasW + ' : ' + b.canvasH + ' reduced; screen is ' + fit.screenAspect.toFixed(2) + ':1');
+    html += '</tbody></table>';
+    const d = fit.diffH, dLen = Math.abs(d) / fit.ppu;
+    if (Math.abs(d) < 0.5) {
+      html += '<p class="pass" style="font-weight:600">The canvas is exactly the screen\'s shape: the image fills the screen with nothing spilling off.</p>';
+    } else if (Math.abs(d) <= Math.max(1, s.rows - 1)) {
+      html += '<p class="hint">The image is ' + fmtNum(Math.abs(d), 1) + ' px (' + fmtLen(dLen) + ') ' + (d > 0 ? 'taller' : 'shorter') + ' than the screen, only because blend pixels are rounded to whole numbers.</p>';
+    } else if (d > 0) {
+      html += '<p class="warnings" style="font-size:14px">With the width fitted to the screen, the image is <b>' + fmtLen(fit.imageH) + '</b> high: <b>' + fmtNum(d, 0) + ' px</b> (' + fmtLen(dLen) + ') taller than the screen, about ' + fmtNum(d / 2, 0) + ' px off the top and bottom.</p>';
+    } else {
+      html += '<p class="errors" style="font-size:14px">With the width fitted to the screen, the image is only <b>' + fmtLen(fit.imageH) + '</b> high: <b>' + fmtNum(-d, 0) + ' px</b> (' + fmtLen(dLen) + ') short of the screen height, so part of the screen would not be lit.</p>';
+    }
+    if (Math.abs(d) > Math.max(1, s.rows - 1) && fit.matchH) {
+      const m = fit.matchH;
+      if (!m.ok) html += '<p class="hint">Matching the screen shape by changing the horizontal overlap is not possible with this grid (it would need ' + fmtNum(m.px, 1) + ' px).</p>';
+      else {
+        const px = Math.round(m.px);
+        html += '<p style="margin-top:8px">To match the screen shape, horizontal overlap would be <b>' + fmtNum(m.px, 2) + ' px</b> (' + fmtNum(m.px / s.resW * 100, 2) + '%). ' +
+                '<button class="btn small" type="button" data-act="use-h" data-px="' + px + '">Use ' + px + ' px</button></p>' +
+                '<div class="hint" style="font-family:ui-monospace,Menlo,Consolas,monospace">' + esc(m.f) + '</div>';
+      }
+    }
+  }
+  html += '</div>';
+  html += '<div class="diagram" aria-label="Front view diagram">' + diagramSVG(s, b, fit) + '</div>';
+  box.innerHTML = html;
+}
+
+const PROJ_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#14b8a6', '#ec4899', '#84cc16'];
+function diagramSVG(s, b, fit) {
+  const W = b.canvasW, H = b.canvasH;
+  // screen rectangle in canvas pixels (width fitted, centred vertically)
+  const scr = fit ? { x: 0, y: (H - fit.usedH) / 2, w: W, h: fit.usedH } : null;
+  const top = Math.min(0, scr ? scr.y : 0), bottom = Math.max(H, scr ? scr.y + scr.h : H);
+  const big = Math.max(W, bottom - top);
+  const pad = big * 0.04, fs = big * 0.028, sw = big * 0.003;
+  const id = 'd' + s.id.replace(/[^a-z0-9]/gi, '');
+  const font = 'font-family="system-ui,sans-serif"';
+  let g = '<defs><pattern id="' + id + 'h" patternUnits="userSpaceOnUse" width="' + (fs * 0.6) + '" height="' + (fs * 0.6) + '" patternTransform="rotate(45)">' +
+    '<rect width="' + (fs * 0.6) + '" height="' + (fs * 0.6) + '" fill="rgba(255,255,255,0.15)"/>' +
+    '<line x1="0" y1="0" x2="0" y2="' + (fs * 0.6) + '" stroke="rgba(255,255,255,0.85)" stroke-width="' + (fs * 0.18) + '"/></pattern>' +
+    '<clipPath id="' + id + 'c"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>';
+  const short = fit && fit.diffH < -Math.max(1, s.rows - 1);
+  if (scr && short) g += '<rect x="' + scr.x + '" y="' + scr.y + '" width="' + scr.w + '" height="' + scr.h + '" fill="#b3261e" fill-opacity="0.55"/>';
+  g += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0d1117"/>';
+  const stepX = s.resW - b.h.blendPx, stepY = s.resH - b.v.blendPx;
+  let n = 0;
+  for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++, n++) {
+    const col = PROJ_COLORS[n % PROJ_COLORS.length];
+    g += '<rect x="' + (c * stepX) + '" y="' + (r * stepY) + '" width="' + s.resW + '" height="' + s.resH + '" fill="' + col + '" fill-opacity="0.32" stroke="' + col + '" stroke-width="' + sw * 1.5 + '"/>';
+  }
+  for (let c = 1; c < s.cols; c++) if (b.h.blendPx > 0)
+    g += '<rect x="' + (c * stepX) + '" y="0" width="' + b.h.blendPx + '" height="' + H + '" fill="url(#' + id + 'h)"/>';
+  for (let r = 1; r < s.rows; r++) if (b.v.blendPx > 0)
+    g += '<rect x="0" y="' + (r * stepY) + '" width="' + W + '" height="' + b.v.blendPx + '" fill="url(#' + id + 'h)"/>';
+  // labels (skipped when projectors are too small to label)
+  const lfs = Math.min(fs * 1.6, stepY * 0.5, stepX * 0.35);
+  if (lfs > fs * 0.4) {
+    n = 0;
+    for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+      n++;
+      const cx = c * stepX + s.resW / 2, cy = r * stepY + s.resH / 2;
+      g += '<text x="' + cx + '" y="' + cy + '" fill="#fff" font-size="' + lfs + '" font-weight="700" text-anchor="middle" dominant-baseline="middle" ' + font + '>P' + n + '</text>';
+      if (lfs >= fs * 1.2) g += '<text x="' + cx + '" y="' + (cy + lfs * 0.95) + '" fill="#fff" fill-opacity="0.8" font-size="' + lfs * 0.55 + '" text-anchor="middle" dominant-baseline="middle" ' + font + '>' + s.resW + '×' + s.resH + '</text>';
+    }
+  }
+  const halo = ' paint-order="stroke" stroke="#000" stroke-width="' + fs * 0.25 + '"';
+  for (let c = 1; c < s.cols; c++) if (b.h.blendPx > 0)
+    g += '<text x="' + (c * stepX + b.h.blendPx / 2) + '" y="' + (fs * 1.3) + '" fill="#fff" font-size="' + fs + '" font-weight="700" text-anchor="middle" ' + font + halo + '>' + b.h.blendPx + ' px</text>';
+  if (s.rows > 1 && b.v.blendPx > 0)
+    g += '<text x="' + (fs * 0.6) + '" y="' + (stepY + b.v.blendPx / 2) + '" fill="#fff" font-size="' + fs + '" font-weight="700" dominant-baseline="middle" ' + font + halo + '>' + b.v.blendPx + ' px</text>';
+  if (scr) {
+    if (fit.diffH > Math.max(1, s.rows - 1))
+      g += '<path clip-path="url(#' + id + 'c)" fill="rgba(0,0,0,0.6)" fill-rule="evenodd" d="M0 0H' + W + 'V' + H + 'H0Z M' + scr.x + ' ' + scr.y + 'h' + scr.w + 'v' + scr.h + 'h' + (-scr.w) + 'Z"/>';
+    g += '<rect x="' + scr.x + '" y="' + scr.y + '" width="' + scr.w + '" height="' + scr.h + '" fill="none" stroke="currentColor" stroke-width="' + sw * 2 + '" stroke-dasharray="' + sw * 8 + ' ' + sw * 5 + '"/>';
+  }
+  g += '<text x="' + W / 2 + '" y="' + (bottom + pad * 0.75) + '" fill="currentColor" font-size="' + fs + '" text-anchor="middle" ' + font + '>Canvas ' + W + ' × ' + H + ' px' +
+       (fit ? ' · screen ' + esc(fmtNum(s.screenW, 3)) + ' × ' + esc(fmtNum(s.screenH, 3)) + ' ' + unitLabel() : '') + '</text>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (-pad * 0.3) + ' ' + (top - pad * 0.3) + ' ' + (W + pad * 0.6) + ' ' + (bottom - top + pad * 1.2) + '" role="img" aria-label="Front view of ' + esc(s.name) + '" style="color:var(--text)">' + g + '</svg>';
+  const legend = '<div class="legend"><span><i style="background:' + PROJ_COLORS[0] + '55;border-color:' + PROJ_COLORS[0] + '"></i>Projector image (P1 = top left, across then down)</span>' +
+    '<span><i style="background:repeating-linear-gradient(45deg,#888 0 2px,transparent 2px 5px)"></i>Blend zone</span>' +
+    (fit ? '<span><i style="border:2px dashed var(--text);background:none"></i>Screen</span>' : '') +
+    (fit && fit.diffH > Math.max(1, s.rows - 1) ? '<span><i style="background:#000"></i>Off the screen</span>' : '') +
+    (short ? '<span><i style="background:#b3261e"></i>Screen not lit</span>' : '') + '</div>';
+  return svg + legend;
+}
+
+/* --- events --- */
+function findScreen(card) { return show.screens.find(x => x.id === card.dataset.id); }
+function rerenderCard(card, s) { const fresh = renderCard(s); card.replaceWith(fresh); saveLocal(); }
+
+$('screens').addEventListener('input', (e) => {
+  const inp = e.target; const card = inp.closest('.screen-card'); if (!card || !inp.dataset.key) return;
+  const s = findScreen(card); if (!s) return;
+  const k = inp.dataset.key;
+  if (k === 'name') s.name = inp.value;
+  else s[k] = inp.value === '' ? NaN : Number(inp.value);
+  updateResults(card, s);
+  saveLocal();
+});
+$('screens').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const card = btn.closest('.screen-card'); const s = findScreen(card); if (!s) return;
+  const act = btn.dataset.act;
+  if (act === 'del') {
+    if (!confirm('Delete "' + s.name + '"? This cannot be undone.')) return;
+    show.screens = show.screens.filter(x => x !== s); renderAll(); saveLocal();
+  } else if (act === 'dup') {
+    const copy = Object.assign({}, s, { id: uid(), name: s.name + ' (copy)' });
+    show.screens.splice(show.screens.indexOf(s) + 1, 0, copy); renderAll(); saveLocal();
+  } else if (act === 'mode-percent' || act === 'mode-pixels') {
+    const mode = act === 'mode-percent' ? 'percent' : 'pixels';
+    if (mode === s.overlapMode) return;
+    // convert the entered values so the result stays the same
+    const conv = (val, res) => {
+      if (!(res > 0) || !isFinite(val)) return 0;
+      return mode === 'pixels' ? Math.round(res * val / 100) : Number((val / res * 100).toFixed(4));
+    };
+    s.overlapH = conv(s.overlapH, s.resW);
+    s.overlapV = conv(s.overlapV, s.resH);
+    s.overlapMode = mode;
+    rerenderCard(card, s);
+  } else if (act === 'vert-auto' || act === 'vert-manual') {
+    const mode = act === 'vert-auto' ? 'auto' : 'manual';
+    if (mode === s.vertMode) return;
+    if (mode === 'manual') {
+      // start from the automatic value so nothing jumps
+      const b = calcBlend(s);
+      if (!b.errors.length && !b.v.single) s.overlapV = s.overlapMode === 'pixels' ? b.v.blendPx : Number(b.v.pct.toFixed(4));
+    }
+    s.vertMode = mode;
+    rerenderCard(card, s);
+  } else if (act === 'use-h') {
+    const px = Number(btn.dataset.px);
+    if (s.overlapMode === 'percent') {
+      // switch to pixels so the exact pixel value is kept
+      s.overlapV = s.resH > 0 ? Math.round(s.resH * s.overlapV / 100) : 0;
+      s.overlapMode = 'pixels';
+      toast('Overlap switched to pixels so the exact value is kept.');
+    }
+    s.overlapH = px;
+    rerenderCard(card, s);
+  }
+});
+
+$('showName').addEventListener('input', (e) => { show.name = e.target.value; saveLocal(); });
+$('showUnits').addEventListener('change', (e) => { show.units = e.target.value; renderAll(); saveLocal(); toast('Units changed. Screen sizes were not converted; re-enter them in the new units if needed.'); });
+$('btnAdd').addEventListener('click', () => {
+  show.screens.push(newScreen(show.screens.length + 1)); renderAll(); saveLocal();
+  const cards = document.querySelectorAll('.screen-card');
+  const last = cards[cards.length - 1]; if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'start' }); const n = last.querySelector('input.name'); if (n) n.select(); }
+});
+$('btnNew').addEventListener('click', () => {
+  if (!confirm('Start a new show? The current show on this device will be replaced. Use "Save show file" first if you want to keep it.')) return;
+  show = newShow(); renderAll(); saveLocal();
+});
+$('btnSaveFile').addEventListener('click', () => {
+  show.modified = new Date().toISOString(); show.appVersion = APP_VERSION;
+  const blob = new Blob([JSON.stringify(show, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const safe = (show.name || 'show').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'show';
+  a.href = URL.createObjectURL(blob); a.download = safe + '.tdpd.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Show file saved: ' + a.download);
+});
+$('btnOpenFile').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text());
+    if (o.kind && o.kind !== FILE_KIND) throw new Error('This file is not a TD Projection Designer show.');
+    const loaded = normaliseShow(o);
+    if (!confirm('Open "' + loaded.name + '" (' + loaded.screens.length + ' screens)? It replaces the show currently on this device.')) return;
+    show = loaded; renderAll(); saveLocal(); toast('Opened ' + f.name);
+  } catch (err) { alert('Could not open that file.\n\n' + err.message); }
+});
+
+/* --- self-test UI --- */
+function showSelfTests() {
+  const res = runSelfTests();
+  const pass = res.filter(r => r.pass).length;
+  const allOk = pass === res.length;
+  const ax = res.filter(r => r.source === 'Axion');
+  setChip('chipTests', (allOk ? '✓ ' : '✗ ') + 'Self-tests ' + pass + '/' + res.length, allOk ? 'ok' : 'bad');
+  $('testBanner').innerHTML = allOk ? '' : '<div class="banner bad"><b>Warning: blend-math self-tests are failing.</b> Do not use these results for a show until this is fixed. Click the red Self-tests chip above for details.</div>';
+  let h = '<p class="hint" style="font-size:13px">These run automatically every time the app opens. <b>Axion</b> tests compare the app with the exact text printed on Axion\'s "Projector Blend Configuration" PDFs (' + ax.length + ' examples). <b>Internal</b> tests are hand-checked arithmetic.</p>';
+  h += '<table><thead><tr><th>Result</th><th>Source</th><th>Test</th><th>Expected</th></tr></thead><tbody>';
+  res.forEach(r => {
+    const exp = Object.entries(r.expect).map(([k, v]) => k + ' = ' + v).join('; ');
+    h += '<tr><td class="' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? 'PASS' : 'FAIL') + '</td><td>' + r.source + '</td><td>' + esc(r.name) +
+      (r.pass ? '' : '<div class="fail" style="font-weight:400">' + esc(r.fails.join('; ')) + '</div>') + '</td><td>' + esc(exp) + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  $('testDetail').innerHTML = h;
+  window.__selfTests = { pass, total: res.length, allOk, results: res };
+  return allOk;
+}
+$('chipTests').addEventListener('click', () => { const d = $('testDialog'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('btnCloseTests').addEventListener('click', () => $('testDialog').close());
+
+/* --- network / offline / install --- */
+function updateNet() { setChip('chipNet', navigator.onLine ? 'Online' : 'No internet', navigator.onLine ? '' : 'warn'); }
+window.addEventListener('online', updateNet); window.addEventListener('offline', updateNet);
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; $('btnInstall').hidden = false; });
+$('btnInstall').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; $('btnInstall').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('btnInstall').hidden = true; toast('Installed.'); });
+
+function registerSW() {
+  if (!('serviceWorker' in navigator)) { setChip('chipOffline', 'Offline not supported', 'warn'); return; }
+  if (location.protocol === 'file:') { setChip('chipOffline', 'Offline: use the live site', 'warn'); return; }
+  setChip('chipOffline', 'Preparing offline…', '');
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => setChip('chipOffline', 'Offline ready', 'ok'))
+    .catch(() => setChip('chipOffline', 'Offline unavailable', 'warn'));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    $('updateBanner').innerHTML = '<div class="banner info">A new version of the app has been downloaded. <button class="btn small primary" type="button" onclick="location.reload()">Reload now</button> (your show is saved).</div>';
+  });
+}
+
+/* --- start --- */
+renderAll();
+showSelfTests();
+updateNet();
+saveLocal();
+registerSW();
+</script>
+</body>
+</html>
