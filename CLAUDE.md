@@ -29,7 +29,7 @@ Long-term goals: an 11×17 PDF drawing set with the title block "Prepared by Joh
 
 ### Files
 
-- `index.html` — **the whole app** (HTML, CSS and JavaScript in one file). No build step, no package manager. Holds `const APP_VERSION`, shown in the header.
+- `index.html` — **the whole app** (HTML, CSS and JavaScript in one file). No build step, no package manager. Holds `const APP_VERSION`, shown in the header. Since 1.01 it uses the TD Designer layout (numbered steps, side panel, source tags) and builds the PDF drawing set / content guide with pdf-lib (CDN, exact version 1.17.1, listed in `CDN_FILES`) using the built-in PDF Helvetica font, and the .xlsx equipment list with its own small zip writer.
 - `sw.js` — service worker (offline support). Page fetched network-first with a short timeout; everything else cache-first. Its `VERSION` must equal `APP_VERSION`.
 - `manifest.webmanifest` and `icons/` — make the app installable.
 - `README.md` — user-facing docs.

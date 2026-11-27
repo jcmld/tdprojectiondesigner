@@ -4,7 +4,7 @@
      timeout, so a new version shows up as soon as you are online.
    - Everything else (icons, manifest, CDN libraries) is served cache-first.
    VERSION must always match APP_VERSION in index.html. */
-const VERSION = '1.00';
+const VERSION = '1.01';
 const CACHE = 'tdpd-' + VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -19,8 +19,10 @@ const APP_FILES = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
 ];
-// Outside libraries, always with an exact version number (none needed yet).
-const CDN_FILES = [];
+// Outside libraries, always with an exact version number.
+const CDN_FILES = [
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',   // PDF drawing set and content guide
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

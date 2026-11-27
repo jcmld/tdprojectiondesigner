@@ -6,21 +6,40 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.00)
+## What it does (version 1.01)
 
-- **A show with a list of screens.** Add, duplicate and delete screens and give each one a name.
-- **For each screen you enter:**
-  - Screen size (width × height) in feet, inches, metres or millimetres (chosen once for the whole show).
-  - Projector native resolution in pixels, for example 1920 × 1200. Take it from the manufacturer's spec sheet.
-  - Grid: columns (projectors across) and rows (projectors high).
-  - Horizontal overlap (between side-by-side projectors), either as a **%** of one projector's width or as **px** (pixels). Use the % / px switch. Switching converts the values so the result stays the same.
-  - Vertical overlap (between stacked projectors, only with 2 or more rows): **Auto** by default. Like Axion's calculator, the app works out the vertical overlap that makes the canvas the same shape as the screen. Switch to **Manual** to type your own.
-- **Results, each with its formula shown beside it:**
-  - Blend pixels, horizontal and vertical: how many pixels each pair of neighbouring projectors share.
-  - Overlap %, horizontal and vertical, shown to one decimal place the way Axion shows it: the % *before* the blend is rounded to whole pixels. The formula beside it also gives the actual % after rounding.
-  - Total canvas resolution: the size of the picture the media server outputs across all projectors.
-- **Screen and image** (Axion's method: the canvas width is fitted to the screen width): pixels per unit, pixel size in mm, each projector's image size and diagonal, blend zone size, screen diagonal, and canvas aspect ratio. If the image is taller than the screen (pixels fall off) or shorter (part of the screen is not lit), it says by how much and suggests the horizontal overlap that would match the screen shape (one click to use it).
-- **Front-view diagram:** coloured boxes are projector images (P1 is top left, numbered across then down), striped areas are blend zones, the dashed outline is the screen, and darkened areas fall off the screen.
+Version 1.01 brings the full TD layout (the same as TD LED Wall Designer and TD Audio Designer) and the drawing set, equipment list and content guide, all on top of the Axion-checked blend math from 1.00.
+
+**Layout**
+
+- **Top bar:** app name and version, project and save status, a warnings badge (tap it for the issue list), the **Self-tests** and **Offline ready** chips, **Install app** (when your browser offers it), Dark / Light, **Save file** and **Open file**.
+- **Numbered steps on the left:** 1 Project Dashboard, 2 Screen Designer, 3 Brightness and Lens, 4 Projector Map, 5 Power and Signal, 6 Content Guide, 7 Equipment List, 8 Drawings and Outputs, 9 Rules and Settings. ☰ collapses the list; on a phone it slides out as a menu.
+- **Side panel on the right:** on the screen steps (2 to 5) it shows the selected screen's key numbers and its checks; on the other steps it lists the issues on every screen (tap one to jump to it). On a phone it sits under the working area.
+- **Source tags** on the numbers: *Manufacturer spec* (typed in from a spec sheet), *Calculated* (worked out by the app).
+
+**Steps**
+
+1. **Project Dashboard:** totals for the whole project and a schedule of every screen. Project name, venue, show #, PM #, projection designer and date (these go on the drawing title block). Saved projects: New, Duplicate, Delete, Save project file, Open project file.
+2. **Screen Designer:** one tab per screen (× deletes it, with Undo) and a dropdown of all screens at the top. Enter the screen size (ft, in, m or mm), native resolution (FHD, WUXGA, 4K UHD, 4K+ or custom), orientation, columns × rows, stacking, horizontal overlap (% or px), vertical overlap (Auto or Manual), projector, lumens, lens, available throw and spares. Shows a front view with the blend zones, a plan view of the throw, the key results, and a **Formulas** card with the working behind every number.
+3. **Brightness and Lens:** ft-L, nits and lux from rated lumens, stacking, derate and screen gain, against your target range. The lens list shows each lens's throw range and whether it reaches the available throw.
+4. **Projector Map:** where each projector's image sits on the content canvas (X / Y in canvas pixels) and its blend widths. **Copy map for the media server** puts it on the clipboard.
+5. **Power and Signal:** circuits, power, signal runs, media server outputs, splitters and frames.
+6. **Content Guide:** export settings for the content team and the content-guide PDF.
+7. **Equipment List:** the pull list for all screens with spare %, ERF quantities and short / over (Copy for Excel, or download an .xlsx). The **projector library** is here.
+8. **Drawings and Outputs:** downloads and a preview of the drawing set.
+9. **Rules and Settings:** brightness targets, derate, overlap bands, circuit size, and the self-test results.
+
+**Downloads (all work offline once the app is installed)**
+
+- **Drawing set (PDF, 11 x 17):** a cover with every screen, screen schedule and sheet index, then two sheets per screen: *Projection Overview* and *Projector Map And Checks*, with the title block "Prepared by John Morgan, Senior Technical Director, Encore". All screens, or just the selected one.
+- **Equipment list (Excel .xlsx):** need, spare %, order, on ERF and short / over, with formulas.
+- **Media content creation guide (PDF, 16:9):** canvas size and blend-seam pixel positions for each screen, all screens together, export settings and projection tips.
+- **Projector map:** copied to the clipboard, ready to paste.
+- **Project file (.json):** the whole project, to back up or move to another device.
+
+**Projector, lens and power values**
+
+The projector library (lumens, watts, weight) and lens library (minimum and maximum throw ratio) start **blank**. Enter each value from the manufacturer's official spec sheet or lens chart. Until you do, brightness, throw and power show as **missing**; the app never guesses them.
 
 ### The formulas
 
@@ -50,10 +69,10 @@ The math matches Axion's calculator. Each Axion "Projector Blend Configuration" 
 
 ## Saving your work
 
-- The show saves **automatically on this device** (in the browser's storage). The **Saved on device** chip confirms it.
-- **Save show file** downloads the show as a `.tdpd.json` file, to keep a copy, email it or move it to another device.
-- **Open show file** loads one of those files (it replaces the show currently open).
-- **New show** starts a blank show (it replaces the current one, so save a file first if you want to keep it).
+- Projects save **automatically on this device** (in the browser's storage). The top bar shows when it last saved.
+- You can keep several projects: pick one under **Saved projects** on the Project Dashboard, or use **New**, **Duplicate** and **Delete**.
+- **Save file** downloads the project as a `.json` file, to keep a copy, email it or move it to another device. **Open file** brings a project file in as a new project (version 1.00 `.tdpd.json` show files open too).
+- A show saved on this device by version 1.00 is brought into the first project automatically.
 - Nothing is sent anywhere. There is no account or cloud sync in this version.
 
 ## Installing and offline use
@@ -68,7 +87,7 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet. The version number is in the header (for example **v1.00**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.01**).
 
 ## Data rules
 
@@ -77,4 +96,4 @@ When a new version is published, the app picks it up the next time it opens with
 
 ## Coming in later versions
 
-Projector and lens library, brightness, lens/throw selection, power and signal, an 11×17 PDF drawing set, an Excel equipment list, a content guide for creative teams, and a projector map for the media server.
+Loading an Encore data file (inventory and SOP values, kept on your device only, never in this public repository), and account sync.

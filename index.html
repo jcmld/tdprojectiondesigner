@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TD Projection Designer</title>
-<meta name="description" content="Edge-blended projection planning for corporate events: overlap, blend pixels and canvas resolution.">
+<meta name="description" content="Edge-blended projection planning for corporate events: overlap, blend pixels, canvas, brightness, throw, drawings and pull list.">
 <meta name="theme-color" content="#14213d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -13,249 +13,311 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TD Projection">
 <style>
-:root {
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --panel-2: #f0f2f5;
-  --text: #16191f;
-  --muted: #5b6472;
-  --border: #d5d9e0;
-  --accent: #1f5fbf;
-  --accent-text: #ffffff;
-  --ok: #1d7a3a;
-  --ok-bg: #e3f4e8;
-  --bad: #b3261e;
-  --bad-bg: #fbe5e3;
-  --warn: #8a5a00;
-  --warn-bg: #fff3d6;
-  --header: #14213d;
-  --header-text: #ffffff;
-  --formula: #4a5361;
-  --screen-line: #111111;
-  --offscreen: rgba(0,0,0,0.45);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111317;
-    --panel: #1b1e24;
-    --panel-2: #23272f;
-    --text: #e8eaee;
-    --muted: #9aa3b2;
-    --border: #343a45;
-    --accent: #5b9bff;
-    --accent-text: #0b1220;
-    --ok: #5fd38a;
-    --ok-bg: #143221;
-    --bad: #ff8a80;
-    --bad-bg: #3a1714;
-    --warn: #ffc857;
-    --warn-bg: #3a2c0c;
-    --header: #0b1220;
-    --header-text: #e8eaee;
-    --formula: #aab3c2;
-    --screen-line: #ffffff;
-    --offscreen: rgba(0,0,0,0.55);
-  }
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.4;
-}
-button, input, select { font: inherit; color: inherit; }
-header.app {
-  background: var(--header);
-  color: var(--header-text);
-  padding: 10px 16px;
-  padding-top: max(10px, env(safe-area-inset-top));
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-header.app h1 { font-size: 18px; margin: 0; font-weight: 650; }
-header.app .ver {
-  font-size: 13px; opacity: 0.85; border: 1px solid rgba(255,255,255,0.35);
-  border-radius: 999px; padding: 1px 8px;
-}
-header.app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.chip {
-  font-size: 12px; border-radius: 999px; padding: 3px 9px; border: 0; cursor: default;
-  background: rgba(255,255,255,0.12); color: var(--header-text); white-space: nowrap;
-}
-button.chip { cursor: pointer; }
-.chip.ok { background: #1d7a3a; color: #fff; }
-.chip.bad { background: #b3261e; color: #fff; }
-.chip.warn { background: #8a5a00; color: #fff; }
-main { max-width: 1200px; margin: 0 auto; padding: 16px; }
-.banner { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
-.banner.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
-.banner.info { background: var(--panel-2); border: 1px solid var(--border); }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
-.btn {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
-  padding: 7px 12px; cursor: pointer; min-height: 36px;
-}
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.btn.small { padding: 4px 9px; min-height: 30px; font-size: 13px; }
-.btn.danger { color: var(--bad); }
-.panel {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-  padding: 14px; margin-bottom: 14px;
-}
-.show-fields { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
-label.f { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
-label.f > span.lbl { font-weight: 600; }
-input[type=text], input[type=number], select {
-  background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
-  padding: 7px 8px; min-height: 36px; width: 100%; color: var(--text);
-}
-input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
-input.invalid { border-color: var(--bad); background: var(--bad-bg); }
-.screen-card .card-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.screen-card .card-head input.name { font-weight: 650; font-size: 16px; flex: 1 1 200px; }
-.screen-body { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 16px; }
-@media (max-width: 820px) { .screen-body { grid-template-columns: 1fr; } }
-.group { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
-.group > .gtitle { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-.errors { color: var(--bad); font-size: 13px; margin: 6px 0; }
-.warnings { color: var(--warn); font-size: 13px; margin: 6px 0; }
-.results table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.results th, .results td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.results th { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
-.results td.val { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.results td.formula { color: var(--formula); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; }
-.big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.canvas-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 8px; }
-.diagram { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-.diagram svg { width: 100%; height: auto; display: block; max-height: 420px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.legend i { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 4px; border: 1px solid var(--border); }
-.fit p { margin: 4px 0; }
-.empty { text-align: center; color: var(--muted); padding: 30px 10px; }
-details.help summary { cursor: pointer; font-weight: 650; }
-details.help { font-size: 14px; }
-details.help li { margin-bottom: 4px; }
-dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text); max-width: min(720px, calc(100vw - 32px)); width: 100%; padding: 16px; }
-dialog::backdrop { background: rgba(0,0,0,0.5); }
-dialog table { width: 100%; border-collapse: collapse; font-size: 13px; }
-dialog td, dialog th { border-bottom: 1px solid var(--border); padding: 5px; text-align: left; vertical-align: top; }
-.pass { color: var(--ok); font-weight: 700; }
-.fail { color: var(--bad); font-weight: 700; }
-.toast {
-  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: var(--header); color: var(--header-text); padding: 9px 14px; border-radius: 8px;
-  font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-}
-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 16px 30px; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
-.seg button { border: 0; background: var(--panel-2); padding: 6px 12px; cursor: pointer; min-height: 34px; }
-.seg button.on { background: var(--accent); color: var(--accent-text); }
-@media (max-width: 600px) {
-  .results table, .results tbody, .results tr { display: block; }
-  .results thead { display: none; }
-  .results tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
-  .results td { border: 0; padding: 0 4px; }
-  .results td.formula { grid-column: 1 / -1; }
-}
-@media print { header.app, .toolbar, footer, .btn { display: none !important; } }
+/* VOICE: field tool for a TD at FOH: blunt, legible, fast. Same shell as TD Audio Designer and TD LED Wall Designer.
+   IDEA: a numbered projection advance, step by step, with the blend sketch always to hand.
+   PICTURE: live front elevation of the screen with each raster and its blend zones, plus a plan view of throw.
+   COLOUR and TYPE: TD shell neutrals, blue accent, system type, monospace figures.
+   LAYOUT: top bar, numbered steps left, working area, context panel right (under the work on a phone). */
+:root{color-scheme:light dark;--bg:light-dark(#e9edf1,#14171b);--panel:light-dark(#ffffff,#1c2025);--pan2:light-dark(#f4f6f8,#232930);--ink:light-dark(#161a1f,#e7ebef);--mute:light-dark(#5a6570,#8f9aa5);--line:light-dark(#d0d7de,#313941);--acc:light-dark(#2563eb,#3b82f6);--crit:#ef4444;--ok:#22c55e;--warn:#f59e0b;--red:#ef4444;--scr:light-dark(#e9eaec,#2c2f36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.15;margin:0}
+#tdTop{padding-top:max(8px,env(safe-area-inset-top))!important;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:52px}
+#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
+button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
+#shell{display:grid;grid-template-columns:220px minmax(0,1fr) 300px;min-height:calc(100vh - 52px)}
+#shell.nonav{grid-template-columns:48px minmax(0,1fr) 300px}
+#tdNav{background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;position:sticky;top:var(--toph,52px);height:calc(100vh - var(--toph,52px));overflow:auto}
+#tdNav a{display:flex;gap:8px;align-items:center;padding:8px;border-radius:5px;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap}
+#tdNav a:hover{background:var(--pan2)}#tdNav a.on{background:var(--pan2);box-shadow:inset 3px 0 var(--acc)}
+#tdNav a .k{width:18px;text-align:right;color:var(--mute);font:11px ui-monospace,Menlo,monospace}#tdNav a i{font-style:normal;font-size:10px;color:var(--mute);margin-left:auto}
+#shell.nonav #tdNav a .t,#shell.nonav #tdNav a i{display:none}
+#tdMain{padding:16px 18px 60px;min-width:0}
+#tdAside{background:var(--panel);border-left:1px solid var(--line);padding:14px;position:sticky;top:var(--toph,52px);height:calc(100vh - var(--toph,52px));overflow:auto}
+#tdAside h3{font-size:15px;margin:0 0 8px}
+.view{display:none}.view.on{display:block}
+.vh{font-size:20px;margin:0 0 4px}.vsub{color:var(--mute);margin:0 0 14px;max-width:80ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:650;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+h3.sh{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+.ctx{display:none;position:sticky;top:var(--toph,52px);z-index:20;background:var(--bg);padding:8px 0 10px;margin:-6px 0 8px;gap:8px;align-items:center;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#shell.scrv .ctx{display:flex}.ctx label{color:var(--mute);font-size:13px;font-weight:600}.ctx select{flex:1;max-width:560px;min-height:38px}.ctx #scrPos{color:var(--mute);font-size:12px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.plan{min-height:200px;margin-top:10px;border-top:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0}
+.figs div{background:var(--pan2);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+.figs dt{font-size:11px;color:var(--mute)}.figs dd{margin:0;font:500 19px/1.2 ui-monospace,Menlo,monospace}.figs dd small{display:block;font:400 11px system-ui,sans-serif;color:var(--mute);margin-top:2px}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.tcards.one{grid-template-columns:1fr;margin-bottom:14px}
+.tcard{background:var(--pan2);border:1px solid var(--line);border-radius:7px;padding:9px 11px}.tcard>span{display:block;font-size:11px;color:var(--mute)}
+.tcard b{display:block;font:500 19px/1.25 ui-monospace,Menlo,monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tcard small{color:var(--mute);font-size:11px}
+.tcard.crit{border-color:var(--crit)}.tcard.warn{border-color:var(--warn)}.tcard.okc{border-color:var(--ok)}
+.ttag{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:9px;border:1px solid;white-space:nowrap;margin:2px 2px 0 0}
+.t-mv{color:var(--ok)}.t-sop{color:#60a5fa}.t-calc{color:#14b8a6}.t-est{color:var(--warn)}.t-val{color:var(--warn)}.t-crit{color:var(--crit)}
+.tlegend{display:flex;flex-wrap:wrap;gap:4px}
+.iss{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink);text-decoration:none}.iss .dot{margin-top:5px}.iss b{color:var(--mute);font-weight:600}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select{font:500 14px system-ui,-apple-system,sans-serif;min-height:38px;padding:6px 9px;border-radius:6px;border:1px solid var(--line);background:light-dark(#fff,#12151a);color:var(--ink);width:100%}
+input:disabled{opacity:.55}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:38px;padding:6px 13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tab{flex:none;min-height:38px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}.tab.add{border-style:dashed}
+.tabx{display:inline-flex;align-items:center;justify-content:center;margin:-6px -8px -6px 6px;min-width:32px;min-height:32px;border-radius:6px;font-size:17px;line-height:1}.tabx:hover{background:rgba(0,0,0,.18)}
+.undo{display:none;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}.undo.on{display:flex}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checks li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:6px;background:var(--pan2);font-size:13px}
+.dot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}.dot.w{background:var(--warn)}.dot.f{background:var(--crit)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;color:var(--mute);font-weight:600;background:var(--pan2)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.cat td{font:700 14px system-ui,sans-serif;color:var(--acc);padding-top:14px;border-bottom:2px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--pan2)}
+td input{min-height:32px;padding:3px 6px;text-align:right;width:76px}td input.wide{width:100%;text-align:left}
+.short{color:var(--crit);font-weight:700}
+.note{font-size:12px;color:var(--mute)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px;position:relative}.meter i{display:block;height:100%;background:var(--ok)}.meter i.w{background:var(--warn)}.meter i.f{background:var(--crit)}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+.vmo{display:none}.vman .vmo{display:flex}
+.banner{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}.banner.bad{background:color-mix(in srgb,var(--crit) 18%,transparent);border:1px solid var(--crit)}.banner.info{background:color-mix(in srgb,var(--acc) 15%,transparent);border:1px solid var(--acc)}
+.miss{color:var(--warn);font-weight:600}.fx{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);margin:2px 0 8px;overflow-wrap:anywhere}
+td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:700}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pitem{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--pan2)}.pitem .note{margin:0}.pitem>.btn{margin-top:auto}
+.sheets{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.sheet{flex:0 0 100%;scroll-snap-align:start;min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}.sheet svg{display:block;width:100%;height:auto}
+.projbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-top:12px}.projbar>label{flex:1;min-width:220px}
+.pconfirm{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pconfirm[hidden]{display:none}
+@media(max-width:1100px){#shell{grid-template-columns:200px minmax(0,1fr)}#shell.nonav{grid-template-columns:48px minmax(0,1fr)}#tdAside{grid-column:2;position:static;height:auto;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){#shell,#shell.nonav{grid-template-columns:minmax(0,1fr)}
+  #tdNav{display:none;position:fixed;top:var(--toph,52px);height:calc(100dvh - var(--toph,52px));left:0;z-index:50;width:250px;box-shadow:4px 0 20px rgba(0,0,0,.4)}#shell.mopen #tdNav{display:block}#shell.nonav #tdNav a .t,#shell.nonav #tdNav a i{display:inline}
+  #tdAside{grid-column:1}#tdMain{padding:12px}input,select{font-size:16px}.hero,.two{grid-template-columns:1fr}#tdTop .seg{display:none}}
+@media(max-width:600px){table{font-size:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.cat{padding-block:4px}.stack tr.cat td{padding-inline-start:0}.stack tr.cat td::before{display:none}.fig{min-height:260px}}
+@media(prefers-reduced-motion:no-preference){.fig rect.ras{transition:x .25s,width .25s,y .25s,height .25s}}
+@media print{#tdTop,#tdNav,#tdAside{display:none}#shell{display:block}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="app">
-  <h1>TD Projection Designer</h1>
-  <span class="ver" id="ver">v—</span>
-  <div class="chips">
-    <button class="chip" id="chipTests" type="button" title="Show the blend-math self-test results">Self-tests…</button>
-    <span class="chip" id="chipNet" title="Network status">…</span>
-    <span class="chip" id="chipOffline" title="Whether the app is stored on this device for offline use">…</span>
-    <span class="chip" id="chipSaved" title="Your show is saved automatically on this device">…</span>
-  </div>
+<header id="tdTop">
+  <button class="sm" id="tdNavBtn" aria-label="Show or hide the step list">☰</button>
+  <div class="tproj"><h1>TD Projection Designer <span id="ver" style="font-weight:500;color:var(--mute);font-size:13px"></span></h1><small id="tdProj"></small></div>
+  <span class="ttag" id="tdStat"></span><span class="ttag" id="chipTests" role="button" tabindex="0" title="Blend-math self-tests"></span><span class="ttag" id="chipOffline"></span><button class="sm" id="btnInstall" hidden>Install app</button>
+  <div class="seg" role="group" aria-label="Theme"><button data-th="dark">Dark</button><button data-th="light">Light</button></div>
+  <button class="sm" id="tdSave">Save file</button><button class="sm" id="tdOpen">Open file</button>
+  <input type="file" id="pFile" accept=".json,application/json" hidden>
 </header>
+<div id="shell">
+<nav id="tdNav" aria-label="Workflow steps"></nav>
+<main id="tdMain">
+  <div id="testBanner"></div><div id="updateBanner"></div>
+  <div class="ctx" id="tdCtx"><label for="scrSel">Screen</label><select id="scrSel"></select><span id="scrPos"></span><button class="btn sm" id="scrAdd">+ Add screen</button></div>
 
-<main>
-  <div id="testBanner"></div>
-  <div id="updateBanner"></div>
-
-  <div class="toolbar">
-    <button class="btn primary" id="btnAdd" type="button">+ Add screen</button>
-    <button class="btn" id="btnSaveFile" type="button">Save show file</button>
-    <button class="btn" id="btnOpenFile" type="button">Open show file</button>
-    <button class="btn" id="btnNew" type="button">New show</button>
-    <button class="btn" id="btnInstall" type="button" hidden>Install app</button>
-    <input type="file" id="fileInput" accept=".json,application/json" hidden>
-  </div>
-
-  <section class="panel">
-    <div class="show-fields">
-      <label class="f"><span class="lbl">Show name</span>
-        <input type="text" id="showName" autocomplete="off"></label>
-      <label class="f"><span class="lbl">Screen size units</span>
-        <select id="showUnits">
-          <option value="ft">Feet</option>
-          <option value="in">Inches</option>
-          <option value="m">Metres</option>
-          <option value="mm">Millimetres</option>
-        </select></label>
+  <section class="view" data-v="dashboard">
+    <h2 class="vh">Project Dashboard</h2><p class="vsub">One project, every projection screen. All values update live from the screen inputs.</p>
+    <div id="tdDash"></div>
+    <div class="card"><h2>Project</h2>
+      <div class="form">
+        <label>Project name<input id="proj" placeholder="Project name"></label><label>Venue / room<input id="i_venue"></label><label>Show #<input id="i_show"></label><label>PM #<input id="i_pm"></label><label>Projection designer<input id="i_designer"></label><label>Date<input id="i_date" type="date"></label>
+      </div>
+      <div class="projbar">
+        <label>Saved projects <span id="projCount" style="font-weight:400"></span><select id="projSel" aria-label="Open a saved project"></select></label>
+        <div class="row" style="margin:0"><button class="btn" id="pNew">New</button><button class="btn" id="pDup">Duplicate</button><button class="btn" id="pDel">Delete</button><button class="btn" id="pSave">Save project file</button><button class="btn" id="pOpen">Open project file</button></div>
+        <p id="projStat" class="note" aria-live="polite" style="flex-basis:100%;margin:0">Saved on this device.</p>
+        <div id="pConfirm" class="pconfirm" role="alert" hidden><span id="pConfTxt"></span><button class="btn" id="pConfYes" style="border-color:var(--crit);color:var(--crit)">Delete</button><button class="btn" id="pConfNo">Cancel</button></div>
+      </div>
+      <p class="note">Projects are kept in this browser. Use Save file to move a project to another device or send it to someone, and Open file to bring it back in as a new project.</p>
     </div>
   </section>
 
-  <div id="screens"></div>
+  <section class="view" data-v="screens">
+    <h2 class="vh">Screen Designer</h2><p class="vsub">Enter each screen's size, the projector and the grid. Overlap, canvas pixels and rasters update as you type.</p>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="undo" id="undo" role="status"><span id="undotxt"></span><button class="btn" id="undobtn">Undo</button></div>
+    <p class="note">Sample screens: the Axion example (12 x 3 m, 3 x WUXGA at 10,000 lm) and a 54' general session blend. Edit or delete them.</p>
+    <div class="hero">
+      <div class="card">
+        <div class="fig"><svg id="elev" role="img" aria-label="Front elevation of the screen with projector rasters and blend zones"></svg></div>
+        <div class="fig plan"><svg id="plan" role="img" aria-label="Plan view of projector throw"></svg></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:10px"><h2 id="sname" style="margin:0">Screen</h2><span style="display:flex;gap:8px"><button class="btn sm" id="dup">Duplicate</button><button class="btn sm" id="del">Delete</button></span></div>
+        <dl class="figs" id="figs"></dl>
+        <div class="tlegend" style="margin-top:10px"><span class="ttag t-calc">Calculated</span><span class="ttag t-mv">Manufacturer spec</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Screen inputs</h2>
+      <div class="form" id="form">
+        <label>Screen name<input id="f_name"></label>
+        <label>Quantity (identical screens)<input id="f_qty" type="number" min="1" inputmode="numeric"></label>
+        <label>Units<select id="f_u"><option value="ft">Feet</option><option value="in">Inches</option><option value="m">Metres</option><option value="mm">Millimetres</option></select></label>
+        <label>Screen width<input id="f_sw" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Screen height<input id="f_sh" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Surface<select id="f_surf"><option value="front">Front projection</option><option value="rear">Rear projection</option></select></label>
+        <label>Screen gain<input id="f_gain" type="number" min="0" step="0.05" inputmode="decimal"></label>
+        <label>Projector<select id="f_pj"></select></label>
+        <label>Native resolution<select id="f_rp"><option value="1920x1080">FHD 1920 x 1080</option><option value="1920x1200">WUXGA 1920 x 1200</option><option value="3840x2160">4K UHD 3840 x 2160</option><option value="3840x2400">4K+ 3840 x 2400</option><option value="">Custom</option></select></label>
+        <label>Native width (px)<input id="f_rw" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label>Native height (px)<input id="f_rh" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label>Lumens per projector (spec sheet)<input id="f_lm" type="number" min="0" step="100" inputmode="numeric" placeholder="missing"></label>
+        <label>Orientation<select id="f_o"><option value="h">Landscape</option><option value="v">Portrait</option></select></label>
+        <label>Columns (wide)<input id="f_c" type="number" min="1" inputmode="numeric"></label>
+        <label>Rows (high)<input id="f_r" type="number" min="1" inputmode="numeric"></label>
+        <label>Stacked per position<select id="f_st"><option value="1">Single</option><option value="2">Double stack</option><option value="3">Triple stack</option></select></label>
+        <label>Overlap entered as<select id="f_om"><option value="percent">Percent of one projector</option><option value="pixels">Pixels</option></select></label>
+        <label><span id="l_oh">Horizontal overlap</span><input id="f_oh" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Vertical overlap<select id="f_vm"><option value="auto">Auto, from screen shape (Axion)</option><option value="manual">Manual</option></select></label>
+        <label class="vmo"><span id="l_ov">Vertical overlap</span><input id="f_ov" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Lens<select id="f_lens"></select></label>
+        <label>Throw distance available (blank = any)<input id="f_td" type="number" min="0" step="any" inputmode="decimal" placeholder="Any"></label>
+        <label>Spare projectors<input id="f_sp" type="number" min="0" inputmode="numeric"></label>
+      </div>
+      <p class="note">The math follows Axion's blend calculator: you enter the horizontal overlap, the canvas width is fitted to the screen width, and with two or more rows the vertical overlap is worked out from the screen shape (Auto) unless you set it yourself (Manual). Switching % / px converts the values so the result stays the same. Throw distance is measured lens to screen, in the screen units.</p>
+    </div>
+    <div class="card"><h2>Formulas <span class="ttag t-calc">Calculated</span></h2><div id="fxList"></div></div>
+  </section>
 
-  <section class="panel">
-    <details class="help" id="help">
-      <summary>How to use this app</summary>
-      <ol>
-        <li><b>Add a screen</b> for each projection surface in the show. Give it a name (for example "Main Left").</li>
-        <li>Enter the <b>screen size</b> (width × height of the projection surface) in the units chosen above.</li>
-        <li>Enter the <b>projector native resolution</b> in pixels (for example 1920 × 1200). Take this from the manufacturer's spec sheet.</li>
-        <li>Enter the <b>grid</b>: how many projectors across (columns) and how many high (rows).</li>
-        <li>Enter the <b>horizontal overlap</b> (between side-by-side projectors) either as a percentage of one projector's width, or as a number of pixels. Use the % / px switch to choose.</li>
-        <li><b>Vertical overlap</b> (between stacked projectors, only with 2 or more rows) is set to <b>Auto</b>: like Axion's calculator, the app works out the vertical overlap that makes the canvas the same shape as the screen. Switch to <b>Manual</b> to type your own.</li>
-        <li>Read the results: <b>blend pixels</b> (how many pixels each pair of neighbouring projectors share), <b>overlap %</b>, and the <b>total canvas resolution</b> (the size of the picture your media server must output across all projectors). The grey text beside each number shows the exact formula used, so you can check it by hand.</li>
-        <li>The <b>Screen and image</b> section gives the pixel size, each projector's image size, the diagonals and the aspect ratio, using Axion's method (the canvas width is fitted to the screen width). It warns if the image is taller or shorter than the screen and can suggest the horizontal overlap that matches the screen exactly.</li>
-        <li>The <b>diagram</b> is a front view: each coloured box is one projector's image, the striped areas are blend zones, and the dashed outline is the screen.</li>
-      </ol>
-      <p><b>Saving:</b> everything is saved automatically on this device. Use <b>Save show file</b> to keep a copy (for example to email or move to another device) and <b>Open show file</b> to load one.</p>
-      <p><b>Offline:</b> after the first visit with internet, the app works with no connection. The "Offline ready" chip in the header confirms it. To install it like an app: on a laptop use the <b>Install app</b> button (Chrome/Edge); on iPhone/iPad open it in Safari, tap Share, then <b>Add to Home Screen</b>; on Android use the browser menu, <b>Install app</b>.</p>
-      <p><b>Self-tests:</b> the "Self-tests" chip runs built-in checks of the blend math every time the app opens. If any fail, a red warning appears at the top. Click the chip to see every test.</p>
-    </details>
+  <section class="view" data-v="brightness">
+    <h2 class="vh">Brightness and Lens</h2><p class="vsub">Brightness on the screen from rated lumens, stacking, derate and gain, and which lenses reach the available throw.</p>
+    <div class="card"><h2>Brightness <span class="ttag t-mv">Manufacturer spec</span><span class="ttag t-calc">Calculated</span></h2>
+      <div class="tcards" id="brC"></div>
+      <h3 class="sh">Against the target range</h3><div id="brBar"></div>
+      <h3 class="sh">Working</h3><table class="stack" id="brT"></table>
+      <p class="note">Rated lumens come from the manufacturer spec sheet. The derate in Rules and Settings (1 = rated output) lets you allow for lamp age, colour mode and lens. Confirm with a light meter at focus.</p>
+    </div>
+    <div class="card"><h2>Lens options <span class="ttag t-mv">Manufacturer spec</span></h2>
+      <div class="scroll"><table class="stack" id="lensTab"></table></div>
+      <details style="margin-top:10px"><summary>Lens library (edit to match your lenses)</summary><div class="scroll"><table class="stack" id="lensLib" style="margin-top:8px"></table></div><div class="row"><button class="btn" id="addLens">Add lens</button><button class="btn" id="resetL">Reset lenses</button></div><p class="note">Throw ratios start blank: enter each lens's minimum and maximum throw ratio from the manufacturer's lens chart for the projector body you use (4K bodies and other brands differ). Until then throw shows as missing.</p></details>
+    </div>
+  </section>
+
+  <section class="view" data-v="map">
+    <h2 class="vh">Projector Map</h2><p class="vsub">Where each projector's raster sits on the content canvas and how wide each blend is, for the media server and alignment.</p>
+    <div class="card"><h2 id="mapT">Projector map <span class="ttag t-calc">Calculated</span></h2>
+      <dl class="figs" id="mapF"></dl>
+      <h3 class="sh">Raster positions in the canvas</h3>
+      <div class="scroll"><table class="stack" id="mapTab"></table></div>
+      <p class="note" id="mapN"></p>
+      <div class="row"><button class="btn pri" data-proxy="mapCopy">Copy map for the media server</button></div>
+    </div>
+  </section>
+
+  <section class="view" data-v="power">
+    <h2 class="vh">Power and Signal</h2><p class="vsub">Projector feeds, circuits, signal runs and media server outputs for the selected screen.</p>
+    <div class="card"><h2>Power and signal <span class="ttag t-mv">Manufacturer spec</span><span class="ttag t-calc">Calculated</span></h2>
+      <div class="tcards" id="powC"></div>
+      <h3 class="sh">Per screen</h3><table class="stack" id="powT"></table>
+      <p class="note">Projector power and weight come from the projector library, entered from the manufacturer spec sheet. Anything not entered shows as missing.</p>
+    </div>
+  </section>
+
+  <section class="view" data-v="content">
+    <h2 class="vh">Content Guide</h2><p class="vsub">Canvas sizes, blend seams and export settings for the content teams, one page per screen.</p>
+    <div class="card"><h2>Export settings, all screens</h2>
+      <div class="form">
+        <label>Format<input id="c_format"></label><label>Codec<input id="c_codec"></label><label>Frame rate<input id="c_fps"></label><label>Audio<input id="c_audio"></label><label>Bit depth<input id="c_bit"></label><label>Color space<input id="c_color"></label>
+        <label style="grid-column:1/-1">Delivery note<input id="c_extra"></label>
+      </div>
+      <div class="row"><button class="btn pri" id="cgDl">Download content guide PDF</button></div>
+      <p class="note">Cover, a page per screen with canvas size and blend seam pixels, all screens together, export settings and projection tips. 16:9.</p>
+    </div>
+  </section>
+
+  <section class="view" data-v="equipment">
+    <h2 class="vh">Equipment List</h2><p class="vsub">Pull list for all screens with spares, ERF quantities and short/over.</p>
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:end">
+        <div><h2 style="margin:0">Pull list, all screens</h2><p class="note" id="plsub" style="margin:4px 0 0"></p></div>
+        <div class="row" style="margin:0"><button class="btn pri" id="copy">Copy for Excel</button><button class="btn" data-proxy="xlsEquip">Download .xlsx</button><button class="btn" id="clearHave">Clear on-hand</button></div>
+      </div>
+      <p class="note" id="copied" aria-live="polite"></p>
+      <table class="stack"><thead><tr><th>Item</th><th class="n">Need</th><th class="n">Spare %</th><th class="n">Order</th><th class="n">On ERF</th><th class="n">Short / over</th><th>Note</th></tr></thead><tbody id="pl"></tbody></table>
+    </div>
+    <div class="card"><h2>Projector library <span class="ttag t-mv">Manufacturer spec</span></h2>
+      <div class="scroll"><table class="stack" id="pjLib"></table></div>
+      <p class="note">Enter lumens, watts and weight from each projector's official spec sheet. Blank values show as missing; the app never guesses them. Choosing a projector on a screen fills its lumens from here.</p>
+    </div>
+  </section>
+
+  <section class="view" data-v="outputs">
+    <h2 class="vh">Drawings and Outputs</h2><p class="vsub">PDF drawing sets, the Excel equipment list, the content guide and the projector map.</p>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">PDF And Excel Outputs</h2><span class="note" id="pdfNote" aria-live="polite"></span></div>
+      <div class="pgrid">
+        <div class="pitem"><b>Drawing set, all screens</b><span class="note">Cover and screen schedule, then two sheets per screen. 11 x 17.</span><button class="btn pri" id="dlAll">Download</button></div>
+        <div class="pitem"><b>Drawing set, this screen</b><span class="note" id="pdfThis">The selected screen's sheets. 11 x 17.</span><button class="btn" id="dl1">Download</button></div>
+        <div class="pitem"><b>Equipment list (Excel)</b><span class="note">The pull list for all screens as an .xlsx: need, spare %, order, ERF and short/over.</span><button class="btn" id="xlsEquip">Download</button></div>
+        <div class="pitem"><b>Media content creation guide</b><span class="note">Canvas sizes, blend seams, export settings and tips. 16:9.</span><button class="btn" data-proxy="cgDl">Download</button></div>
+        <div class="pitem"><b>Projector map for the media server</b><span class="note">Every raster's canvas X/Y, size and blend widths, all screens.</span><button class="btn" id="mapCopy">Copy</button></div>
+        <div class="pitem"><b>Project file</b><span class="note">The whole project as a .json file to move or back up.</span><button class="btn" data-proxy="pSave">Download</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="sheetT">Drawing Set</h2>
+      <div class="sheets" id="sheets"></div>
+      <div class="row" style="align-items:center"><button class="btn" id="prevS">Previous sheet</button><button class="btn" id="nextS">Next sheet</button><span class="note" id="sheetN"></span></div>
+      <p class="note">Preview of the selected screen: Projection Overview, then Projector Map And Checks. 11 x 17 landscape with the John Morgan title block. The full set adds a cover with every screen.</p>
+    </div>
+  </section>
+
+  <section class="view" data-v="settings">
+    <h2 class="vh">Rules and Settings</h2><p class="vsub">Rules and constants used by the calculations and checks. Changes apply to every screen in this project.</p>
+    <div class="card"><h2>Rules and constants</h2><div class="form" id="rules"></div><div class="row"><button class="btn" id="resetR">Reset rules</button></div>
+      <p class="note">Overlap ratings follow the Axion blend calculator bands (poor under 10%, excellent over 20%). Brightness targets are planning values; set them to your house standard. The derate starts at 1 (rated output); set your own value.</p></div>
+    <div class="card"><h2>Blend-math self-tests</h2><p class="note">These run every time the app opens. <b>Axion</b> tests compare the app with the exact text printed on Axion's "Projector Blend Configuration" PDFs. <b>Internal</b> tests are hand-checked arithmetic, not Axion data.</p><div class="scroll" id="testDetail"></div></div>
   </section>
 </main>
-
-<footer>
-  <div>TD Projection Designer <span id="verFoot"></span> · All data stays on this device.</div>
-</footer>
-
-<dialog id="testDialog">
-  <h2 style="margin-top:0;font-size:18px">Blend-math self-tests</h2>
-  <div id="testDetail"></div>
-  <p style="text-align:right;margin-bottom:0"><button class="btn" type="button" id="btnCloseTests">Close</button></p>
-</dialog>
-
+<aside id="tdAside" aria-label="Screen details and checks">
+  <div id="tdAsideTop"></div>
+  <h3 id="chkH">Checks</h3><ul class="checks" id="checks"></ul>
+  <div id="tdAsideProj"></div>
+  <h3 style="margin-top:16px">Data sources</h3><div class="tlegend"><span class="ttag t-mv">Manufacturer spec</span><span class="ttag t-sop">Encore SOP</span><span class="ttag t-calc">Calculated</span><span class="ttag t-est">Estimate</span><span class="ttag t-val">Requires engineering validation</span></div>
+</aside>
+</div>
+<!-- pdf-lib 1.17.1 (exact version; pre-cached by sw.js for offline PDF export) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
-'use strict';
-/* =========================================================================
-   TD Projection Designer
-   The whole app lives in this one file. No build step.
-   ========================================================================= */
-const APP_VERSION = '1.00';
-const STORAGE_KEY = 'tdpd.show';
-const FILE_KIND = 'tdprojectiondesigner-show';
-const UNIT_MM = { ft: 304.8, in: 25.4, m: 1000, mm: 1 };   // millimetres per unit
+{
+const APP_VERSION='1.01';
+/* Projector and lens libraries: names only. Lumens, power, weight and throw ratios come ONLY from
+   manufacturer spec sheets, so they start blank and show as "missing" until the user enters them. */
+const DEF_PJ={
+ custom:{name:"Custom projector",lm:"",w:"",lb:""},
+ rz21:{name:"Panasonic PT-RZ21K",lm:"",w:"",lb:""},
+ rz31:{name:"Panasonic PT-RZ31K",lm:"",w:"",lb:""},
+ rq35:{name:"Panasonic PT-RQ35K",lm:"",w:"",lb:""},
+ udxw:{name:"Barco UDX-W32",lm:"",w:"",lb:""},
+ udx4k:{name:"Barco UDX-4K32",lm:"",w:"",lb:""}};
+const DEF_LENS=[{name:"ET-D75LE50",a:"",b:""},{name:"ET-D75LE6",a:"",b:""},{name:"ET-D75LE10",a:"",b:""},{name:"ET-D75LE20",a:"",b:""},{name:"ET-D75LE30",a:"",b:""},{name:"ET-D75LE40",a:"",b:""}];
+const DEF_RULES={derate:1,target:15,max:60,poor:10,good:20,waste:35,volts:208,amps:20,pf:0.8,fiber:1};
+const RLAB={derate:"Lumen derate (1 = rated output)",target:"Minimum brightness (ft-L)",max:"Too bright above (ft-L)",poor:"Overlap poor below (%)",good:"Overlap excellent above (%)",waste:"Overlap wasteful above (%)",volts:"Circuit volts",amps:"Circuit amps",pf:"Continuous load limit (fraction)",fiber:"Signal runs per projector"};
+const SAMPLE=[
+ {name:"Axion example",qty:1,u:"m",sw:12,sh:3,surf:"front",gain:1,pj:"custom",rw:1920,rh:1200,lm:10000,o:"h",c:3,r:1,st:1,om:"percent",oh:25,vm:"auto",ov:0,lens:2,td:"",sp:0},
+ {name:"GS main blend",qty:1,u:"ft",sw:54,sh:13.5,surf:"front",gain:1,pj:"rz21",rw:1920,rh:1200,lm:"",o:"h",c:3,r:1,st:2,om:"percent",oh:25,vm:"auto",ov:0,lens:3,td:60,sp:1}];
+let S={proj:"",screens:JSON.parse(JSON.stringify(SAMPLE)),sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),have:{},spare:{}};
+let shT=null;
+const save=()=>{if(window.__PJ)window.__PJ.touch();clearTimeout(shT);shT=setTimeout(()=>{if(window.__renderSheets)window.__renderSheets()},300)};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const num=v=>{v=Number(v);return isFinite(v)&&v>0?v:0};
+const fmt=v=>Math.round(v).toLocaleString();
+const UF={m:1,ft:0.3048,in:0.0254,mm:0.001};
+const fin=v=>typeof v==="number"&&isFinite(v);
+const MISS="missing";
+const ft=m=>{const t=m*3.28084,s=t<0?"-":"",a=Math.abs(t),f=Math.floor(a),i=Math.round((a-f)*12);return i===12?`${s}${f+1}'0"`:`${s}${f}'${i}"`};
+const both=m=>`${ft(m)} / ${m.toFixed(2)} m`;
+const PAL=["#3a6fd8","#1e9a6b","#d9822b","#a34fc4","#c43b5a","#2a9fb8"];
 
+const UNIT_MM = { ft: 304.8, in: 25.4, m: 1000, mm: 1 };   // millimetres per unit
 /* ---------------------------------------------------------------------------
    BLEND MATH (pure functions; covered by the self-tests below)
    Matches Axion's calculator (checked against Axion PDFs, see AXION_TESTS).
@@ -462,453 +524,597 @@ function runSelfTests() {
   return results;
 }
 
-/* ---------------------------------------------------------------------------
-   DATA MODEL + STORAGE (on this device only)
---------------------------------------------------------------------------- */
-function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
-function newScreen(n) {
-  return {
-    id: uid(), name: 'Screen ' + n,
-    screenW: 32, screenH: 7.5,
-    resW: 1920, resH: 1200,
-    cols: 3, rows: 1,
-    overlapMode: 'percent', overlapH: 15, vertMode: 'auto', overlapV: 15,
-  };
+/* One screen, all results. Blend math = Axion (calcBlend / calcFit above). Lengths below are in metres. */
+function calc(s){
+  const R=S.rules,u=UF[s.u]||0.3048,P=S.pjs[s.pj]||S.pjs.custom||{name:"Projector",lm:"",w:"",lb:""};
+  const rw=Math.round(Number(s.rw)||0),rh=Math.round(Number(s.rh)||0),pw=s.o==="v"?rh:rw,ph=s.o==="v"?rw:rh;
+  const c=Math.max(1,Math.round(num(s.c)||1)),r=Math.max(1,Math.round(num(s.r)||1)),st=Math.max(1,num(s.st)||1);
+  const inp={screenW:num(s.sw),screenH:num(s.sh),resW:pw,resH:ph,cols:c,rows:r,overlapMode:s.om==="pixels"?"pixels":"percent",overlapH:Number(s.oh)||0,vertMode:s.vm==="manual"?"manual":"auto",overlapV:Number(s.ov)||0};
+  const b=calcBlend(inp),fit=calcFit(inp,b,UNIT_MM[s.u]?s.u:"ft"),errors=b.errors.slice();
+  if(!(inp.screenW>0&&inp.screenH>0))errors.unshift("Enter the screen width and height.");
+  const base={P,c,r,st,pw,ph,rw,rh,b,fit,inp,errors,o:s.o};
+  if(!fit||errors.length)return{...base,ok:false};
+  const SW=inp.screenW*u,SH=inp.screenH*u,ppm=b.canvasW/SW,Wp=pw/ppm,Hp=ph/ppm,ovH=b.h.blendPx/ppm,ovV=b.v.blendPx/ppm,imgH=b.canvasH/ppm,off=(SH-imgH)/2;
+  const xs=Array.from({length:c},(_,i)=>i*(Wp-ovH)),ys=Array.from({length:r},(_,j)=>off+j*(Hp-ovV));
+  const areaFt=Wp*Hp*10.7639,gain=num(s.gain)||1,lm=num(s.lm),lmOk=lm>0,ftL=lmOk?lm*st*R.derate*gain/areaFt:NaN,lux=lmOk?lm*st*R.derate/(Wp*Hp):NaN;
+  const nw=s.o==="v"?Hp:Wp,L=S.lenses[s.lens]||{name:"No lens",a:"",b:""},la=num(L.a),lbb=num(L.b),lensOk=la>0&&lbb>=la,thr=lensOk?[la*nw,lbb*nw]:null,td=num(s.td)*u,needTR=td?td/nw:0;
+  const pos=c*r,nProj=pos*st,sp=Math.max(0,Math.round(Number(s.sp)||0)),watts=num(P.w),lb=num(P.lb),cMax=R.volts*R.amps*R.pf,circPer=watts?Math.ceil(watts/cMax-1e-9):0;
+  return{...base,ok:true,u,SW,SH,a:pw/ph,Wp,Hp,ovH,ovV,spH:0,spV:imgH-SH,imgH,pctH:c>1?b.h.pctShown/100:null,pctV:r>1?b.v.pctShown/100:null,ppm,cw:b.canvasW,ch:b.canvasH,bH:b.h.blendPx,bV:b.v.blendPx,xs,ys,
+    areaFt,gain,lm,lmOk,ftL,nits:ftL*3.426,lux,nw,L,lensOk,thr,td,needTR,pos,nProj,sp,watts,lb,wtOk:lb>0,circ:watts?nProj*circPer:NaN,circPer,kw:watts?nProj*watts/1000:NaN,
+    diag:Math.hypot(Wp,Hp),sdiag:Math.hypot(SW,SH),lens:s.lens,lmTot:lmOk?lm*nProj:NaN}}
+const ftLs=k=>fin(k.ftL)?`${k.ftL.toFixed(1)} ft-L`:MISS;
+const thrS=k=>k.thr?`${ft(k.thr[0])}-${ft(k.thr[1])}`:MISS;
+const kwS=k=>fin(k.kw)?`${k.kw.toFixed(1)} kW`:MISS;
+const trS=L=>num(L.a)>0&&num(L.b)>0?`${L.a}-${L.b}:1`:"throw ratio missing";
+const lensFits=(l,tr)=>num(l.a)>0&&num(l.b)>=num(l.a)&&tr>=num(l.a)-1e-9&&tr<=num(l.b)+1e-9;
+const mis=t=>`<span class="miss">${t||MISS}</span>`;
+const rate=p=>p==null?"":p<S.rules.poor/100?"Poor":p>S.rules.good/100?"Excellent":"Good";
+const pctS=p=>p==null?"-":`${(p*100).toFixed(1)}%`;
+
+function checks(s,k){const R=S.rules,L=[];
+  if(!k.ok)return(k.errors.length?k.errors:["Enter the screen width and height."]).map(m=>["f",m]);
+  for(const [lab,p,ov,px] of[["Horizontal",k.pctH,k.ovH,k.bH],["Vertical",k.pctV,k.ovV,k.bV]]){if(p==null)continue;
+    if(p<R.poor/100)L.push(["f",`${lab} overlap ${pctS(p)} (${px} px) is poor, under ${R.poor}%. Blends will show seams; add overlap.`]);
+    else if(p>R.waste/100)L.push(["w",`${lab} overlap ${pctS(p)} (${px} px, ${both(ov)}) is over ${R.waste}%. It works but wastes pixels and lumens.`]);
+    else L.push(["o",`${lab} overlap ${pctS(p)}: ${rate(p)}. ${px} px blend, ${both(ov)} wide.`])}
+  for(const w of k.b.warnings)L.push(["w",w]);
+  if(Math.abs(k.spV)>0.005){const mh=k.fit.matchH,dp=Math.abs(Math.round(k.fit.diffH)),sug=mh&&mh.ok?` A horizontal overlap of ${Math.round(mh.px)} px (${fmtNum(mh.px/k.pw*100,1)}%) matches the screen shape.`:"";
+    L.push(k.spV>0?["w",`Image is ${both(k.spV)} (${dp} px) taller than the screen: ${both(k.spV/2)} falls off the top and the bottom. Mask it in the media server.${sug}`]
+      :["f",`Image is ${both(-k.spV)} (${dp} px) shorter than the screen, so part of the screen is not lit.${sug}`])}
+  if(!k.lmOk)L.push(["w","Lumens missing. Enter the rated lumens from the projector's spec sheet to get brightness."]);
+  else if(k.ftL<R.target)L.push(["f",`${k.ftL.toFixed(1)} ft-L is under the ${R.target} ft-L minimum. Stack projectors, use brighter bodies, or raise gain.`]);
+  else if(k.ftL>R.max)L.push(["w",`${k.ftL.toFixed(1)} ft-L is very bright for a dim room (over ${R.max} ft-L). Fine for camera and high ambient; otherwise dim the projectors.`]);
+  else L.push(["o",`${k.ftL.toFixed(1)} ft-L (${fmt(k.nits)} nits) at ${Math.round(R.derate*100)}% of rated lumens, gain ${k.gain}.`]);
+  if(!k.lensOk)L.push(["w",`${k.L.name}: throw ratio missing. Add it from the manufacturer's lens chart (Brightness and Lens step).`]);
+  else if(k.td){const fits=lensFits(k.L,k.needTR),alt=S.lenses.filter(l=>lensFits(l,k.needTR));
+    L.push(fits?["o",`${k.L.name} reaches ${both(k.td)} (throw ratio ${k.needTR.toFixed(2)} in ${k.L.a}-${k.L.b}).`]:alt.length?["w",`${k.L.name} can't hit ${both(k.td)} (needs ${k.needTR.toFixed(2)}:1). Use ${alt.map(l=>l.name).join(" or ")}.`]:["f",`No lens in the library with a throw ratio entered gives ${k.needTR.toFixed(2)}:1 for ${both(k.td)}.`])}
+  else L.push(["o",`${k.L.name}: ${both(k.thr[0])} to ${both(k.thr[1])} throw. Enter the available throw to check it.`]);
+  if(!k.watts)L.push(["w",`${k.P.name}: power missing. Add watts from the spec sheet (Equipment List step) to get circuits.`]);
+  if(s.o==="v")L.push(["w","Portrait: confirm the body is rated for portrait operation and plan the frame for it."]);
+  if(k.st>1)L.push(["w",`${k.st}-stack: each position needs a stacking frame and pixel-level convergence. Blend black level rises with the stack.`]);
+  if(k.cw>7680||k.ch>4320)L.push(["w",`Canvas ${fmt(k.cw)} x ${fmt(k.ch)} is past 8K. Check the media server output map and render limits.`]);
+  L.push(["w","Overlap zones lift the black level. Plan black-level fill or keep content off true black in dark looks."]);
+  return L}
+function drawElev(s,k){const svg=$("elev"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  if(!k.ok){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">${esc((k.errors[0]||"Enter the screen size").slice(0,70))}</text>`;return}
+  const minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),minY=Math.min(0,...k.ys),maxY=Math.max(k.SH,...k.ys.map(y=>y+k.Hp));
+  const pad=W<520?10:20,top=34,bot=46,u=Math.min((W-pad*2)/(maxX-minX),(H-top-bot)/(maxY-minY)),ox=(W-(maxX-minX)*u)/2-minX*u,oy=top+((H-top-bot)-(maxY-minY)*u)/2-minY*u;
+  const X=v=>ox+v*u,Y=v=>oy+v*u;let g=`<defs><pattern id="hz" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#e1251b" stroke-width="2" opacity=".55"/></pattern></defs>`;
+  g+=`<rect x="${X(0)}" y="${Y(0)}" width="${k.SW*u}" height="${k.SH*u}" fill="var(--scr)" stroke="currentColor" stroke-width="2"/>`;
+  let n=0;for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){const col=PAL[(i+j)%PAL.length];n++;
+    g+=`<rect class="ras" x="${X(k.xs[i])}" y="${Y(k.ys[j])}" width="${k.Wp*u}" height="${k.Hp*u}" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="1.6"/>`;
+    const cx=X(k.xs[i]+k.Wp/2),cy=Y(k.ys[j]+k.Hp/2);g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="${Math.max(12,Math.min(22,k.Hp*u/5))}" font-weight="700" fill="${col}">P${n}</text>`}
+  for(let i=0;i<k.c-1;i++){const x1=k.xs[i+1],x2=k.xs[i]+k.Wp;if(x2>x1)g+=`<rect x="${X(x1)}" y="${Y(0)}" width="${(x2-x1)*u}" height="${k.SH*u}" fill="url(#hz)"/>`}
+  for(let j=0;j<k.r-1;j++){const y1=k.ys[j+1],y2=k.ys[j]+k.Hp;if(y2>y1)g+=`<rect x="${X(0)}" y="${Y(y1)}" width="${k.SW*u}" height="${(y2-y1)*u}" fill="url(#hz)"/>`}
+  const sm=W<480;g+=`<text x="${pad}" y="18" font-size="${sm?12:13}" fill="currentColor" opacity=".75">Screen ${ft(k.SW)} x ${ft(k.SH)}${sm?"":` (${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m)`} · ${k.c} x ${k.r}${k.st>1?" x"+k.st+" stack":""}</text>`;
+  g+=`<text x="${pad}" y="${H-24}" font-size="12" fill="var(--red)">Hatched: blend zones${k.c>1?` · H ${pctS(k.pctH)}, ${k.bH} px`:""}${k.r>1?` · V ${pctS(k.pctV)}, ${k.bV} px`:""}</text><text x="${pad}" y="${H-8}" font-size="12" fill="currentColor" opacity=".7">Each raster ${ft(k.Wp)} x ${ft(k.Hp)} · canvas ${fmt(k.cw)} x ${fmt(k.ch)} px${Math.abs(k.spV)>0.005?(k.spV>0?" · spills top/bottom":" · short of screen"):""}</text>`;
+  svg.innerHTML=g}
+function drawPlan(s,k){const svg=$("plan"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;if(!k.ok){svg.innerHTML="";return}
+  if(!k.td&&!k.thr){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="13">Plan view: enter the available throw, or the lens throw ratio</text>`;return}
+  const d=k.td||(k.thr[0]+k.thr[1])/2,minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),pad=20,top=34,bot=26;
+  const u=Math.min((W-pad*2)/(maxX-minX),(H-top-bot)/d),ox=(W-(maxX-minX)*u)/2-minX*u,ys=top,yp=top+d*u;let g="";
+  g+=`<line x1="${ox}" x2="${ox+k.SW*u}" y1="${ys}" y2="${ys}" stroke="currentColor" stroke-width="3"/>`;
+  k.xs.forEach((x,i)=>{const col=PAL[i%PAL.length],px=ox+(x+k.Wp/2)*u;g+=`<path d="M${px} ${yp} L${ox+x*u} ${ys} L${ox+(x+k.Wp)*u} ${ys} Z" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1"/><rect x="${px-7}" y="${yp-2}" width="14" height="10" rx="2" fill="${col}"/>`});
+  g+=`<text x="${pad}" y="18" font-size="12" fill="currentColor" opacity=".75">Plan · throw ${both(d)}${k.td?"":" (lens mid-zoom)"} · ${k.L.name}</text><text x="${pad}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${k.r>1?`${k.r} rows stacked vertically at each column · `:""}Screen at top</text>`;
+  svg.innerHTML=g}
+
+function renderFigs(s,k){$("sname").textContent=`${s.name||"Untitled screen"}${num(s.qty)>1?" x "+num(s.qty):""}`;
+  if(!k.ok){$("figs").innerHTML="";return}
+  const F=[["Canvas resolution",`${fmt(k.cw)} x ${fmt(k.ch)}<small>${k.fit.aspectFrac} (${k.fit.aspect.toFixed(2)}:1) · ${(k.cw*k.ch/1e6).toFixed(1)}M px</small>`],
+   ["Overlap",`${k.c>1?pctS(k.pctH):"-"}${k.r>1?" / "+pctS(k.pctV):""}<small>${k.c>1?`H ${rate(k.pctH)}, ${k.bH} px`:"No H blend"}${k.r>1?` · V ${rate(k.pctV)}, ${k.bV} px`:""}</small>`],
+   ["Brightness",fin(k.ftL)?`${k.ftL.toFixed(1)} ft-L<small>${fmt(k.nits)} nits · ${fmt(k.lux)} lux</small>`:`${mis()}<small>enter lumens from the spec sheet</small>`],
+   ["Projectors",`${k.nProj}${k.sp?` <span style="font-size:.6em">+${k.sp} spare</span>`:""}<small>${esc(k.P.name)} · ${fin(k.lmTot)?fmt(k.lmTot)+" lm total":"lumens missing"}</small>`],
+   ["One projector image",`${ft(k.Wp)} x ${ft(k.Hp)}<small>${k.Wp.toFixed(2)} x ${k.Hp.toFixed(2)} m · ${ft(k.diag)} diag</small>`],
+   ["Throw",k.td?`${ft(k.td)}<small>needs ${k.needTR.toFixed(2)}:1 · ${esc(k.L.name)}</small>`:k.thr?`${thrS(k)}<small>${esc(k.L.name)} ${trS(k.L)}</small>`:`${mis()}<small>${esc(k.L.name)}: throw ratio missing</small>`],
+   ["Pixel size",`${k.fit.pixelMm.toFixed(2)} mm<small>${(k.ppm*0.0254).toFixed(1)} px per inch</small>`],
+   ["Power",fin(k.kw)?`${k.kw.toFixed(1)} kW<small>${k.circ} x ${S.rules.amps} A @ ${S.rules.volts} V</small>`:`${mis()}<small>add watts in the projector library</small>`]];
+  $("figs").innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}
+function renderFx(s,k){const el=$("fxList");if(!el)return;if(!k.b){el.innerHTML="";return}const b=k.b,f=k.fit,u=UNIT_MM[s.u]?s.u:"ft",row=(l,v,x)=>`<div><b>${l}: ${v}</b><div class="fx">${esc(x||"")}</div></div>`;
+  let o=row("Horizontal blend",`${b.h.blendPx} px`,b.h.f.blend)+row("Horizontal overlap",b.h.single?"n/a":`${fmtNum(b.h.pctShown,1)}%`,b.h.f.pct)+row("Canvas width",`${b.canvasW} px`,b.h.f.canvas)
+   +row("Vertical blend",`${b.v.blendPx} px`,(b.v.auto?"Auto: ":"")+(b.v.f.blend||""))+row("Vertical overlap",b.v.single?"n/a":`${fmtNum(b.v.pctShown||0,1)}%`,b.v.f.pct)+row("Canvas height",`${b.canvasH} px`,b.v.f.canvas);
+  if(f)o+=row("Pixel size",`${f.pixelMm.toFixed(2)} mm`,`screen width ÷ canvas width = ${fmtNum(s.sw,4)} ${u} ÷ ${b.canvasW} = ${fmtNum(f.pixelMm,3)} mm`)
+   +row("One projector image",`${fmtNum(f.projW,2)} x ${fmtNum(f.projH,2)} ${u}`,`native px x pixel size = ${k.pw} x ${k.ph} ÷ ${fmtNum(f.ppu,3)} px per ${u}`)
+   +(k.ok&&fin(k.ftL)?row("Brightness",`${k.ftL.toFixed(1)} ft-L`,`lumens x stack x derate x gain ÷ image area = ${fmt(k.lm)} x ${k.st} x ${S.rules.derate} x ${k.gain} ÷ ${k.areaFt.toFixed(1)} sf`):"");
+  if(b.errors.length)o=`<p class="miss">${b.errors.map(esc).join("<br>")}</p>`+o;el.innerHTML=o}
+function renderMap(s,k){$("mapT").innerHTML=`Projector map: ${esc(s.name||"screen")} <span class="ttag t-calc">Calculated</span>`;if(!k.ok){$("mapF").innerHTML=$("mapTab").innerHTML=$("lensTab").innerHTML="";return}
+  $("mapF").innerHTML=[["Raster",`${k.pw} x ${k.ph}<small>${s.o==="v"?"portrait":"landscape"} · ${k.rw} x ${k.rh} native</small>`],["H blend",`${k.bH} px<small>${k.c>1?both(k.ovH):"single column"}</small>`],["V blend",`${k.bV} px<small>${k.r>1?both(k.ovV):"single row"}</small>`],["Screen",`${ft(k.SW)} x ${ft(k.SH)}<small>${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m · ${ft(k.sdiag)} diag</small>`]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  let rows="",n=0;for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){n++;const x=i*(k.pw-k.bH),y=j*(k.ph-k.bV);
+    rows+=`<tr><td><b>P${n}</b>${k.st>1?` <span class="note">x${k.st}</span>`:""}</td><td>Col ${i+1}, row ${j+1}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${k.pw} x ${k.ph}</td><td class="n">${i?k.bH:0} / ${i<k.c-1?k.bH:0}</td><td class="n">${j?k.bV:0} / ${j<k.r-1?k.bV:0}</td></tr>`}
+  $("mapTab").innerHTML=`<thead><tr><th>Projector</th><th>Position</th><th class="n">Canvas X</th><th class="n">Canvas Y</th><th class="n">Raster px</th><th class="n">Blend L / R</th><th class="n">Blend T / B</th></tr></thead><tbody>${rows}</tbody>`;
+  const sv=Math.round(k.fit.diffH/2);$("mapN").textContent=`Canvas origin is the top-left of the canvas (${k.cw} x ${k.ch}). X = column x (native width − blend); Y = row x (native height − blend). ${Math.abs(k.spV)>0.005?(k.spV>0?`The canvas is ${Math.abs(Math.round(k.fit.diffH))} px taller than the screen: the screen starts ${sv} px down; mask the rest.`:`The canvas is ${Math.abs(Math.round(k.fit.diffH))} px shorter than the screen.`):"The canvas matches the screen shape."}`;
+  $("lensTab").innerHTML=`<thead><tr><th>Lens</th><th class="n">Throw ratio</th><th class="n">Throw range</th><th>Fits available throw</th></tr></thead><tbody>`+S.lenses.map((l,i)=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a),fitT=!okL?"-":k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-";
+    return`<tr><td>${i===k.lens?"<b>":""}${esc(l.name)}${i===k.lens?"</b> (selected)":""}</td><td class="n">${okL?`${l.a}-${l.b}:1`:mis()}</td><td class="n">${okL?`${ft(num(l.a)*k.nw)} - ${ft(num(l.b)*k.nw)}`:mis()}</td><td>${fitT==="Yes"?"<b>Yes</b>":fitT}</td></tr>`}).join("")+`</tbody>`}
+const ITEMS=[["Projection"],["Projector","proj",0,"Bodies incl. spares"],["Lens","lens",0,"Matched to body; per lens type"],["Stacking frame","stackf",0,"Per stacked position"],["Projector rigging / ground frame","frame",0,"Per position"],
+ ["Signal"],["Media server outputs (warp + blend)","outs",0,"One output per position; split to stacks"],["Signal run (fiber / HDBaseT / 12G)","sig",10,"Per projector"],["Signal DA / splitter","da",0,"Only for stacks"],
+ ["Power"],["Projector feed circuit","circ",0,"Per Rules circuit size; needs projector watts"],["Power cable / stinger","pc",10,"Per projector"],
+ ["Screen"],["Screen surface + frame","scr",0,"Size per screen below"],["Masking / drape for spill","mask",0,"Screens with raster spill"]];
+function totals(){const T={},lensBy={},pjBy={};let lm=0,kw=0,lb=0,scr=0,miss={lm:0,kw:0,lb:0};
+  for(const s of S.screens){const k=calc(s),q=Math.max(1,num(s.qty)||1);if(!k.ok)continue;scr+=q;
+    const v={proj:k.nProj+k.sp,lens:k.nProj+k.sp,stackf:k.st>1?k.pos:0,frame:k.pos,outs:k.pos,sig:k.nProj*S.rules.fiber,da:k.st>1?k.pos:0,circ:fin(k.circ)?k.circ:0,pc:k.nProj,scr:1,mask:Math.abs(k.spV)>0.005?1:0};
+    for(const key in v)T[key]=(T[key]||0)+v[key]*q;pjBy[k.P.name]=(pjBy[k.P.name]||0)+(k.nProj+k.sp)*q;lensBy[k.L.name]=(lensBy[k.L.name]||0)+(k.nProj+k.sp)*q;
+    if(fin(k.lmTot))lm+=k.lmTot*q;else miss.lm++;if(fin(k.kw))kw+=k.kw*q;else miss.kw++;if(k.wtOk)lb+=(k.nProj+k.sp)*k.lb*q;else miss.lb++}
+  return{T,pjBy,lensBy,lm,kw,lb,scr,miss}}
+function renderPL(){const {T,pjBy,lensBy,lm,kw,lb,scr,miss}=totals();let h="";
+  ITEMS.forEach((it,i)=>{if(it.length===1){h+=`<tr class="cat"><td colspan="7">${it[0]}</td></tr>`;return}
+    const need=T[it[1]]||0,sp=S.spare[i]??it[2],ord=Math.ceil(need*(1+sp/100)-1e-9),hv=S.have[i],diff=hv===undefined||hv===""?"":Number(hv)-ord;
+    const sub=it[1]==="proj"?Object.entries(pjBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[1]==="lens"?Object.entries(lensBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[1]==="scr"?S.screens.map(s=>{const k=calc(s);return k.ok?`${s.name}: ${ft(k.SW)} x ${ft(k.SH)}${num(s.qty)>1?" x"+num(s.qty):""}`:""}).filter(Boolean).join("; "):it[3];
+    h+=`<tr><td>${esc(it[0])}</td><td class="n">${fmt(need)}</td><td class="n"><input data-sp="${i}" type="number" min="0" inputmode="numeric" value="${sp}" aria-label="Spare percent"></td><td class="n"><b>${fmt(ord)}</b></td><td class="n"><input data-hv="${i}" type="number" min="0" inputmode="numeric" value="${hv??""}" aria-label="On ERF"></td><td class="n ${diff!==""&&diff<0?"short":""}">${diff===""?"":(diff>0?"+":"")+fmt(diff)}</td><td class="note">${esc(sub)}</td></tr>`});
+  $("pl").innerHTML=h;const mm=(v,u,m)=>m?`${v?fmt(v)+" "+u+" + ":""}${m} screen${m>1?"s":""} missing`:`${fmt(v)} ${u}`;$("plsub").textContent=`${scr} screens · ${T.proj||0} projectors incl. spares · lumens ${mm(lm,"lm",miss.lm)} · power ${miss.kw?mm(kw,"kW",miss.kw):kw.toFixed(1)+" kW"}${miss.kw?" (circuits count only screens with watts)":""} · projector weight ${mm(lb,"lb",miss.lb)}`}
+
+function renderPjLib(){$("pjLib").innerHTML=`<thead><tr><th>Projector</th><th class="n">Lumens</th><th class="n">Watts</th><th class="n">Weight lb</th></tr></thead><tbody>`+
+  Object.keys(S.pjs).map(key=>{const p=S.pjs[key],c=f=>`<td class="n"><input data-pk="${key}" data-pf="${f}" type="number" min="0" step="any" value="${esc(p[f]??"")}" placeholder="missing"></td>`;return`<tr><td><input class="wide" data-pk="${key}" data-pf="name" value="${esc(p.name)}"></td>${c("lm")}${c("w")}${c("lb")}</tr>`}).join("")+`</tbody>`}
+function renderLensLib(){$("lensLib").innerHTML=`<thead><tr><th>Lens</th><th class="n">Min TR</th><th class="n">Max TR</th><th></th></tr></thead><tbody>`+
+  S.lenses.map((l,i)=>`<tr><td><input class="wide" data-li="${i}" data-lf="name" value="${esc(l.name)}"></td><td class="n"><input data-li="${i}" data-lf="a" type="number" step="0.01" min="0" value="${esc(l.a??"")}" placeholder="missing"></td><td class="n"><input data-li="${i}" data-lf="b" type="number" step="0.01" min="0" value="${esc(l.b??"")}" placeholder="missing"></td><td><button class="btn" data-ldel="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></td></tr>`).join("")+`</tbody>`}
+function fillSelects(){$("f_pj").innerHTML=Object.keys(S.pjs).map(k=>`<option value="${k}">${esc(S.pjs[k].name)}</option>`).join("");$("f_lens").innerHTML=S.lenses.map((l,i)=>`<option value="${i}">${esc(l.name)} (${trS(l)})</option>`).join("")}
+function renderRules(){$("rules").innerHTML=Object.keys(RLAB).map(k=>`<label>${RLAB[k]}<input data-r="${k}" type="number" step="any" value="${S.rules[k]}"></label>`).join("")}
+
+const FK=["name","qty","u","sw","sh","surf","gain","pj","rw","rh","lm","o","c","r","st","om","oh","vm","ov","lens","td","sp"],TXT=["name","u","surf","pj","o","om","vm"];
+function fillForm(){const s=S.screens[S.sel];for(const k of FK)$("f_"+k).value=s[k]??"";$("form").classList.toggle("vman",s.vm==="manual");
+  const rp=`${s.rw}x${s.rh}`;$("f_rp").value=[...$("f_rp").options].some(o=>o.value===rp)?rp:"";
+  const px=s.om==="pixels";$("l_oh").textContent=`Horizontal overlap (${px?"px":"%"})`;$("l_ov").textContent=`Vertical overlap (${px?"px":"%"})`;$("f_oh").step=px?"1":"any";$("f_ov").step=px?"1":"any"}
+function renderScreen(){const s=S.screens[S.sel];if(!s)return;const k=calc(s);renderFigs(s,k);renderFx(s,k);drawElev(s,k);drawPlan(s,k);renderMap(s,k);
+  $("checks").innerHTML=checks(s,k).map(([t,m])=>`<li><span class="dot ${t==="f"?"f":t==="w"?"w":""}"></span><span>${esc(m)}</span></li>`).join("")}
+function renderTabs(){$("tabs").innerHTML=S.screens.map((s,i)=>`<button class="tab" role="tab" aria-selected="${i===S.sel}" data-i="${i}">${esc(s.name||"Screen "+(i+1))}${num(s.qty)>1?" x"+num(s.qty):""}<span class="tabx" data-del="${i}" role="button" aria-label="Delete ${esc(s.name||"screen")}" title="Delete screen">&times;</span></button>`).join("")+`<button class="tab add" id="adds">+ Add screen</button>`;
+  $("scrSel").innerHTML=S.screens.map((s,i)=>{const k=calc(s);return`<option value="${i}"${i===S.sel?" selected":""}>${esc(s.name||"Screen "+(i+1))}${num(s.qty)>1?" x"+num(s.qty):""}${k.ok?` · ${ft(k.SW)} x ${ft(k.SH)} · ${k.c} x ${k.r}${k.st>1?" x"+k.st:""}`:""}</option>`}).join("");$("scrPos").textContent=`${S.sel+1} of ${S.screens.length}`}
+function all(){if(!S.screens.length)S.screens.push({...SAMPLE[0],name:"New screen"});S.sel=Math.max(0,Math.min(S.sel,S.screens.length-1));renderTabs();fillSelects();fillForm();renderScreen();renderPL();renderRules();renderPjLib();renderLensLib();$("proj").value=S.proj||"";save()}
+
+$("tabs").addEventListener("click",e=>{const x=e.target.closest("[data-del]");if(x){e.stopPropagation();delScreen(+x.dataset.del);return}const b=e.target.closest("button");if(!b)return;if(b.id==="adds"){S.screens.push({...S.screens[S.sel],name:"New screen"});S.sel=S.screens.length-1}else S.sel=+b.dataset.i;all()});
+for(const k of FK)$("f_"+k).addEventListener("input",e=>{const s=S.screens[S.sel],v=e.target.value,old=s.u,oldOm=s.om||"percent";
+  s[k]=TXT.includes(k)?v:(v===""?"":Number(v));
+  if(k==="u"&&v!==old){const f=(UF[old]||1)/(UF[v]||1);for(const x of["sw","sh","td"])if(s[x]!==""&&s[x]!=null)s[x]=Math.round(s[x]*f*100)/100}
+  if(k==="pj"){const p=S.pjs[v];if(p)s.lm=p.lm??""}
+  if(k==="om"&&v!==oldOm){const pw=s.o==="v"?Number(s.rh):Number(s.rw),ph=s.o==="v"?Number(s.rw):Number(s.rh);
+    if(v==="pixels"){s.oh=Math.round(pw*(Number(s.oh)||0)/100);s.ov=Math.round(ph*(Number(s.ov)||0)/100)}else{s.oh=pw?Math.round((Number(s.oh)||0)/pw*10000)/100:0;s.ov=ph?Math.round((Number(s.ov)||0)/ph*10000)/100:0}}
+  if(["u","pj","om","vm","rw","rh"].includes(k))fillForm();renderTabs();renderScreen();renderPL();save()});
+$("f_rp").addEventListener("change",e=>{const v=e.target.value;if(!v)return;const [w,hh]=v.split("x").map(Number),s=S.screens[S.sel];s.rw=w;s.rh=hh;fillForm();renderTabs();renderScreen();renderPL();save()});
+$("dup").onclick=()=>{S.screens.splice(S.sel+1,0,{...S.screens[S.sel],name:(S.screens[S.sel].name||"Screen")+" copy"});S.sel++;all()};
+let lastDel=null,undoT;
+function delScreen(i){lastDel={s:S.screens[i],i};S.screens.splice(i,1);if(S.sel>i||S.sel>=S.screens.length)S.sel=Math.max(0,S.sel-1);all();$("undotxt").textContent=`Deleted ${lastDel.s.name||"screen"}.`;$("undo").classList.add("on");clearTimeout(undoT);undoT=setTimeout(()=>$("undo").classList.remove("on"),8000)};
+$("del").onclick=()=>delScreen(S.sel);
+$("scrSel").addEventListener("change",e=>{S.sel=+e.target.value;all()});
+$("scrAdd").onclick=()=>{S.screens.push({...S.screens[S.sel],name:"New screen"});S.sel=S.screens.length-1;all();$("f_name").focus();$("f_name").select()};
+$("undobtn").onclick=()=>{if(!lastDel)return;S.screens.splice(Math.min(lastDel.i,S.screens.length),0,lastDel.s);S.sel=lastDel.i;lastDel=null;$("undo").classList.remove("on");all()};
+$("proj").addEventListener("input",e=>{S.proj=e.target.value;save()});
+$("rules").addEventListener("input",e=>{const k=e.target.dataset.r;if(k&&e.target.value!==""){S.rules[k]=Number(e.target.value);renderScreen();renderPL();save()}});
+$("resetR").onclick=()=>{S.rules={...DEF_RULES};all()};
+const libVal=t=>t.value===""?"":(Number(t.value)>0?Number(t.value):"");
+$("pjLib").addEventListener("change",e=>{const t=e.target,key=t.dataset.pk,f=t.dataset.pf;if(!key)return;S.pjs[key][f]=f==="name"?t.value:libVal(t);if(f==="lm")for(const s of S.screens)if(s.pj===key)s.lm=S.pjs[key].lm;all()});
+$("lensLib").addEventListener("change",e=>{const t=e.target,i=t.dataset.li,f=t.dataset.lf;if(i==null)return;S.lenses[i][f]=f==="name"?t.value:libVal(t);all()});
+$("lensLib").addEventListener("click",e=>{const b=e.target.closest("[data-ldel]");if(!b||S.lenses.length<2)return;const i=+b.dataset.ldel;S.lenses.splice(i,1);for(const s of S.screens)if(s.lens>=S.lenses.length||s.lens===i)s.lens=0;else if(s.lens>i)s.lens--;all()});
+$("addLens").onclick=()=>{S.lenses.push({name:"New lens",a:"",b:""});all()};
+$("resetL").onclick=()=>{S.lenses=JSON.parse(JSON.stringify(DEF_LENS));for(const s of S.screens)if(s.lens>=S.lenses.length)s.lens=0;all()};
+$("pl").addEventListener("change",e=>{const t=e.target;if(t.dataset.sp!==undefined)S.spare[t.dataset.sp]=Number(t.value)||0;if(t.dataset.hv!==undefined)S.have[t.dataset.hv]=t.value;renderPL();save()});
+$("clearHave").onclick=()=>{S.have={};renderPL();save()};
+$("copy").onclick=async()=>{const {T,pjBy,lensBy}=totals(),rows=[["Project",S.proj||""],["App","TD Projection Designer v"+APP_VERSION],[],["Item","Need","Spare %","Order","On ERF","Short/over","Note"]];
+  ITEMS.forEach((it,i)=>{if(it.length===1){rows.push([it[0]]);return}const need=T[it[1]]||0,sp=S.spare[i]??it[2],ord=Math.ceil(need*(1+sp/100)-1e-9),hv=S.have[i]??"";rows.push([it[0],need,sp,ord,hv,hv!==""?Number(hv)-ord:"",it[3]])});
+  rows.push([],["Projectors by model"],...Object.entries(pjBy).map(([a,b])=>[a,b]),[],["Lenses by model"],...Object.entries(lensBy).map(([a,b])=>[a,b]));
+  rows.push([],["Screens"],["Name","Qty","Screen W (ft)","Screen H (ft)","Grid","Stack","Projector","Lumens","H overlap %","V overlap %","H blend px","V blend px","Canvas W","Canvas H","ft-L","Lens","Throw (ft)"]);
+  for(const s of S.screens){const k=calc(s);if(!k.ok)continue;rows.push([s.name,num(s.qty)||1,(k.SW*3.28084).toFixed(2),(k.SH*3.28084).toFixed(2),`${k.c} x ${k.r}`,k.st,k.P.name,num(s.lm)||MISS,k.pctH==null?"":(k.pctH*100).toFixed(1),k.pctV==null?"":(k.pctV*100).toFixed(1),k.bH,k.bV,k.cw,k.ch,fin(k.ftL)?k.ftL.toFixed(1):MISS,k.L.name,k.td?(k.td*3.28084).toFixed(1):k.thr?`${(k.thr[0]*3.28084).toFixed(1)}-${(k.thr[1]*3.28084).toFixed(1)}`:MISS])}
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join("\t")).join("\n"));$("copied").textContent="Copied. Paste into cell A1 of a blank Excel sheet."}catch(err){$("copied").textContent="Copy was blocked by this browser. Select the table and copy it instead."}};
+const roE=new ResizeObserver(()=>{const s=S.screens[S.sel];if(s){const k=calc(s);drawElev(s,k);drawPlan(s,k)}});roE.observe($("elev"));roE.observe($("plan"));
+/* ===== Outputs: one display list -> SVG preview + PDF (embedded Roboto, same engine as the LED app) ===== */
+/* PDF text uses the PDF standard fonts Helvetica / Helvetica-Bold (built into every PDF reader): no font files, works offline. */
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const FONT_OK=false;
+const asc=s=>String(s??"").replace(/[–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/×/g,"x").replace(/[^\x20-\x7e]/g,"");
+const tw=(s,size,f="r")=>{const t=f==="r"?HW:HB;let w=0;for(const ch of asc(s))w+=t[ch.charCodeAt(0)-32]||550;return w*size/1000};
+const wrapT=(s,size,f,max)=>{const out=[];for(const para of asc(s).split("\n")){let line="";for(const word of para.split(" ")){const t=line?line+" "+word:word;if(tw(t,size,f)<=max||!line)line=t;else{out.push(line);line=word}}out.push(line)}return out};
+const PW=1224,PH=792,TBX=1066,TBW=130,CX0=30,CX1=1050;
+const INK="#15171b",MUTE="#6b7079",LINE="#c9ccd1",HAIR="#e3e5e8",NAVY="#1b2a4a",RED="#e1251b",SOFT="#f3f4f6",BLEND="#f8d3cf";
+const RCOL=["#2f5fc4","#17865a","#c9701d","#8d3fb0","#b8324f","#1f8aa3"];
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function mk(){const D=[];return{D,
+  rect:(x,y,w,h,o={})=>D.push({t:"r",x,y,w,h,...o}),line:(x1,y1,x2,y2,o={})=>D.push({t:"l",x1,y1,x2,y2,...o}),
+  text:(x,y,str,o={})=>D.push({t:"t",x,y,str:asc(str),s:8,f:"r",...o}),circ:(x,y,r,o={})=>D.push({t:"c",x,y,r,...o}),path:(d,o={})=>D.push({t:"p",d,...o}),
+  para:(x,y,str,max,o={})=>{const s=o.s||8,lh=o.lh||s*1.32,f=o.f||"r";const ls=wrapT(str,s,f,max);ls.forEach((l,i)=>D.push({t:"t",x,y:y+i*lh,str:l,s,f,fill:o.fill,align:o.align}));return y+ls.length*lh}}}
+const rr=(x,y,w,h,r)=>{const k=0.5523*r;return `M${x+r} ${y} L${x+w-r} ${y} C${x+w-r+k} ${y} ${x+w} ${y+r-k} ${x+w} ${y+r} L${x+w} ${y+h-r} C${x+w} ${y+h-r+k} ${x+w-r+k} ${y+h} ${x+w-r} ${y+h} L${x+r} ${y+h} C${x+r-k} ${y+h} ${x} ${y+h-r+k} ${x} ${y+h-r} L${x} ${y+r} C${x} ${y+r-k} ${x+r-k} ${y} ${x+r} ${y} Z`};
+function arrowHead(P,x,y,dir,col,sz=4){const d={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[dir],px=-d[1],py=d[0];P.path(`M${x} ${y} L${x-d[0]*sz*1.6+px*sz} ${y-d[1]*sz*1.6+py*sz} L${x-d[0]*sz*1.6-px*sz} ${y-d[1]*sz*1.6-py*sz} Z`,{fill:col})}
+const ftA=m=>{const t=Math.abs(m)*39.3701,f=Math.floor(t/12+1e-9),r=t-f*12,i=Math.floor(r+1e-9),e=Math.round((r-i)*8);let ii=i,ee=e,ff=f;if(ee===8){ii++;ee=0}if(ii===12){ff++;ii=0}const g=(a,b)=>b?g(b,a%b):a,d=ee?g(ee,8):1;return `${m<0?"-":""}${ff}'-${ii}${ee?" "+ee/d+"/"+8/d:""}"`};
+const mt=m=>`${m.toFixed(2)} m`;
+function info(){S.info=S.info||{};return S.info}
+const scrLabel=s=>`${s.name||"Screen"}${num(s.qty)>1?" (x"+num(s.qty)+")":""}`;
+
+function frame(P){P.rect(16,16,PW-32,PH-32,{stroke:INK,lw:1.4});P.rect(20,20,PW-40,PH-40,{stroke:INK,lw:0.4})}
+function titleBlock(P,ctx){const I=info(),x=TBX,w=TBW,X=x+9,MW=w-18;
+  P.rect(x,20,w,PH-40,{stroke:INK,lw:0.8});P.rect(x,20,w,78,{fill:NAVY});
+  P.text(X,52,"John Morgan",{s:17,f:"cb",fill:"#fff"});P.text(X,68,"SENIOR TECHNICAL DIRECTOR",{s:6.2,f:"cm",fill:"#c9d2e6"});
+  let y=112;const F=[["Project",S.proj||"-"],["Venue / room",I.venue||"-"],["Screen",ctx.label||"All screens"],["Drawing",ctx.title],["Date",I.date||today()],["Show #",I.show||"-"],["PM #",I.pm||"-"],["Projection designer",I.designer||"-"],["Prepared by","John Morgan, Senior Technical Director, Encore"]];
+  for(const [a,b] of F){P.text(X,y,a,{s:6,f:"cm",fill:MUTE});y=P.para(X,y+10,b,MW,{s:7.6,f:"m",lh:9.4,fill:INK})+3;P.line(x,y,x+w,y,{stroke:HAIR,lw:0.6});y+=10}
+  y+=2;P.text(X,y,"Revisions",{s:6,f:"cm",fill:MUTE});y+=6;P.rect(X,y,MW,12,{fill:SOFT});P.text(X+4,y+8.5,"Rev",{s:6,f:"cm",fill:MUTE});P.text(X+26,y+8.5,"Date",{s:6,f:"cm",fill:MUTE});P.text(X+70,y+8.5,"Issue",{s:6,f:"cm",fill:MUTE});y+=12;
+  P.text(X+4,y+9,"0",{s:7,f:"m"});P.text(X+26,y+9,(I.date||today()).slice(5),{s:7,f:"m"});P.text(X+70,y+9,"For build",{s:7,f:"m"});y+=13;P.line(X,y,X+MW,y,{stroke:HAIR,lw:0.6});
+  P.para(X,636,"This drawing is a guide to the approximate setup at this facility. On-site variations may occur. The preparer cannot be held responsible if it is submitted as a final or exact plan. Do not scale.",MW,{s:5.2,lh:6.4,fill:MUTE});
+  P.line(x,676,x+w,676,{stroke:INK,lw:0.8});P.text(X,690,"Sheet",{s:6,f:"cm",fill:MUTE});P.text(X,724,ctx.code,{s:25,f:"cb",fill:INK});
+  P.text(X,740,`${ctx.idx} of ${ctx.total}`,{s:7.5,f:"m",fill:MUTE});P.text(x+w-9,740,"Scale: NTS",{s:7,f:"m",fill:MUTE,align:"r"});P.rect(x+w-9-24,684,24,4,{fill:RED})}
+function header(P,title,sub,stats){P.text(CX0,58,title,{s:24,f:"cb",fill:INK});P.text(CX0,75,sub,{s:9,fill:MUTE});
+  let x=CX1;for(const [lab,val,u] of [...(stats||[])].reverse()){const vw=Math.max(tw(val,15,"cb"),tw(lab,6.5,"cm"),u?tw(u,7,"r"):0);P.text(x,47,lab,{s:6.5,f:"cm",fill:MUTE,align:"r"});P.text(x,64,val,{s:15,f:"cb",fill:INK,align:"r"});if(u)P.text(x,75,u,{s:7,fill:MUTE,align:"r"});x-=vw+24}
+  P.line(CX0,86,CX1,86,{stroke:INK,lw:1.4})}
+function bubble(P,x,y,num_,title,sub){P.circ(x+9,y,9,{fill:"#fff",stroke:INK,lw:1});P.text(x+9,y+3.6,String(num_),{s:10,f:"cb",align:"c"});
+  P.text(x+24,y+1,title,{s:11.5,f:"cb"});P.line(x+24,y+5,x+24+tw(title,11.5,"cb"),y+5,{stroke:INK,lw:0.8});if(sub)P.text(x+24,y+14,sub,{s:6.8,fill:MUTE})}
+function dimH(P,x1,x2,y,yExt,l1,l2){P.line(x1,yExt+3,x1,y+5,{stroke:MUTE,lw:0.4});P.line(x2,yExt+3,x2,y+5,{stroke:MUTE,lw:0.4});P.line(x1-4,y,x2+4,y,{stroke:INK,lw:0.6});
+  for(const x of [x1,x2])P.line(x-3,y+3,x+3,y-3,{stroke:INK,lw:1.1});P.text((x1+x2)/2,y+12,l1,{s:9,f:"cb",align:"c"});if(l2)P.text((x1+x2)/2,y+21,l2,{s:7.5,fill:MUTE,align:"c"})}
+function dimV(P,x,y1,y2,xExt,l1,l2,side){const sg=side==="l"?-1:1;P.line(xExt+3*sg,y1,x+5*sg,y1,{stroke:MUTE,lw:0.4});P.line(xExt+3*sg,y2,x+5*sg,y2,{stroke:MUTE,lw:0.4});P.line(x,y1-4,x,y2+4,{stroke:INK,lw:0.6});
+  for(const y of [y1,y2])P.line(x-3,y+3,x+3,y-3,{stroke:INK,lw:1.1});const ym=(y1+y2)/2,ax=x+6*sg,al=side==="l"?"r":"l";P.text(ax,ym+(l2?-1:3),l1,{s:9,f:"cb",align:al});if(l2)P.text(ax,ym+9,l2,{s:7.5,fill:MUTE,align:al})}
+function tbl(P,x,y,cols,rows,o={}){const rh=o.rh||14,hh=o.hh||16,s=o.s||7.8,W=cols.reduce((a,c)=>a+c.w,0);let yy=y;
+  if(o.title){P.rect(x,yy,W,18,{fill:NAVY});P.text(x+W/2,yy+12.5,o.title,{s:9,f:"cb",fill:"#fff",align:"c"});yy+=18}
+  if(!o.noHead){P.rect(x,yy,W,hh,{fill:o.title?"#2c3b5e":INK});let xx=x;cols.forEach(c=>{const al=c.a||"l";P.text(al==="r"?xx+c.w-5:al==="c"?xx+c.w/2:xx+5,yy+hh-5,c.h,{s:6.8,f:"cm",fill:"#fff",align:al});xx+=c.w});yy+=hh}
+  rows.forEach((r,ri)=>{let xx=x;if(ri%2&&!o.grid)P.rect(x,yy,W,rh,{fill:SOFT});
+    r.forEach((v,j)=>{const c=cols[j],al=c.a||"l",lab=o.labelCols&&o.labelCols.includes(j);if(o.grid)P.rect(xx,yy,c.w,rh,{fill:lab?SOFT:"#fff",stroke:LINE,lw:0.5});
+      let str=String(v??""),ss=lab?6.8:s,f=lab?"cm":(c.f||"r");while(tw(str,ss,f)>c.w-8&&ss>5)ss-=0.25;P.text(al==="r"?xx+c.w-5:al==="c"?xx+c.w/2:xx+5,yy+rh/2+ss*0.36,str,{s:ss,f,fill:lab?MUTE:INK,align:al});xx+=c.w});yy+=rh});
+  P.line(x,yy,x+W,yy,{stroke:INK,lw:0.8});return yy}
+function notes(P,x,y,w,title,items){P.text(x,y,title,{s:10,f:"cb"});P.line(x,y+5,x+w,y+5,{stroke:INK,lw:0.8});y+=19;
+  items.forEach((s,i)=>{P.text(x,y,String(i+1)+".",{s:7.8,f:"m",fill:MUTE});y=P.para(x+14,y,s,w-14,{s:7.8,lh:10.2})+4});return y}
+function fig(P,x,y,lab,val,sub){P.text(x,y,lab,{s:6.6,f:"cm",fill:MUTE});P.text(x,y+17,val,{s:15,f:"cb"});if(sub)P.text(x,y+27,sub,{s:7.2,fill:MUTE})}
+function pill(P,x,y,t){const lab=t==="f"?"FIX":t==="w"?"ACTION":"PASS",col=t==="f"?RED:t==="w"?"#d98a00":"#1d8a45";P.path(rr(x,y-8.5,44,12,6),{fill:col});P.text(x+22,y+0.6,lab,{s:6.6,f:"cb",fill:"#fff",align:"c"})}
+
+/* ---- projection drawing pieces ---- */
+function rasterElev(P,k,box,o={}){const minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),minY=Math.min(0,...k.ys),maxY=Math.max(k.SH,...k.ys.map(y=>y+k.Hp));
+  const u=Math.min(box.w/(maxX-minX),box.h/(maxY-minY)),ox=box.x+(box.w-(maxX-minX)*u)/2-minX*u,oy=box.y+(box.h-(maxY-minY)*u)/2-minY*u,X=v=>ox+v*u,Y=v=>oy+v*u;
+  P.rect(X(0),Y(0),k.SW*u,k.SH*u,{fill:SOFT,stroke:INK,lw:o.thin?0.6:1.2});
+  for(let i=0;i<k.c-1;i++){const x1=k.xs[i+1],x2=k.xs[i]+k.Wp;if(x2>x1)P.rect(X(x1),Y(0),(x2-x1)*u,k.SH*u,{fill:BLEND})}
+  for(let j=0;j<k.r-1;j++){const y1=k.ys[j+1],y2=k.ys[j]+k.Hp;if(y2>y1)P.rect(X(0),Y(y1),k.SW*u,(y2-y1)*u,{fill:BLEND})}
+  let n=0;for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){const col=RCOL[(i+j)%RCOL.length];n++;P.rect(X(k.xs[i])+0.6,Y(k.ys[j])+0.6,k.Wp*u-1.2,k.Hp*u-1.2,{stroke:col,lw:o.thin?0.7:1.4});
+    if(!o.thin){const fs=Math.max(7,Math.min(16,k.Hp*u/6));P.text(X(k.xs[i]+k.Wp/2),Y(k.ys[j]+k.Hp/2)+fs*0.35,"P"+n,{s:fs,f:"cb",fill:col,align:"c"})}}
+  return{u,X,Y,x0:X(0),y0:Y(0),x1:X(k.SW),y1:Y(k.SH),bx0:X(minX),bx1:X(maxX),by0:Y(minY),by1:Y(maxY)}}
+const subLine=(s,k)=>`${scrLabel(s)}  |  ${k.c} x ${k.r} grid${k.st>1?`, ${k.st}-stack`:""}  |  ${k.P.name}, ${k.pw} x ${k.ph} ${s.o==="v"?"portrait":"landscape"}  |  ${s.surf==="rear"?"Rear":"Front"} projection`;
+
+function shOverview(P,s,k,ctx){const R=S.rules;
+  header(P,"Projection Overview",subLine(s,k),[["Screen",`${ftA(k.SW)} x ${ftA(k.SH)}`,`${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m`],["Canvas",`${k.cw} x ${k.ch}`,`${k.fit.aspectFrac} (${k.fit.aspect.toFixed(2)}:1)`],["Brightness",ftLs(k),fin(k.nits)?`${fmt(k.nits)} nits`:"enter lumens"]]);
+  bubble(P,CX0,112,1,"Front Elevation","Viewed from audience  |  Blend zones shaded red  |  Scale: NTS");
+  const g=rasterElev(P,k,{x:96,y:156,w:510,h:282});
+  for(let i=0;i<k.c-1;i++){const x1=k.xs[i+1],x2=k.xs[i]+k.Wp;if(x2>x1)P.text(g.X((x1+x2)/2),g.by0-6,`${pctS(k.pctH)}  ${k.bH} px`,{s:7,f:"cm",fill:RED,align:"c"})}
+  for(let j=0;j<k.r-1;j++){const y1=k.ys[j+1],y2=k.ys[j]+k.Hp;if(y2>y1)P.text(g.bx1+6,g.Y((y1+y2)/2)+3,`${pctS(k.pctV)}  ${k.bV} px`,{s:7,f:"cm",fill:RED})}
+  dimH(P,g.x0,g.x1,g.by1+22,g.y1,ftA(k.SW),mt(k.SW));dimV(P,g.bx0-22,g.y0,g.y1,g.x0,ftA(k.SH),mt(k.SH),"l");
+  P.para(96,g.by1+56,`Each raster ${ftA(k.Wp)} x ${ftA(k.Hp)} (${k.Wp.toFixed(2)} x ${k.Hp.toFixed(2)} m)${k.c>1?`. H overlap ${ftA(k.ovH)}`:""}${k.r>1?`. V overlap ${ftA(k.ovV)}`:""}${k.spV>0.01?`. Raster spills ${ftA(k.spV/2)} above and below the screen; mask it`:""}${k.spH>0.01?`. Raster spills ${ftA(k.spH/2)} past each side; mask it`:""}.`,510,{s:7.4,fill:MUTE});
+  // plan
+  bubble(P,640,112,2,"Plan View","Throw, lens to screen  |  Scale: NTS");
+  const d=k.td||(k.thr?(k.thr[0]+k.thr[1])/2:0);if(!d){P.para(660,170,"Throw missing: enter the available throw or the lens throw ratio (from the manufacturer's lens chart) to draw the plan view.",230,{s:8,fill:MUTE})}else{
+  const minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),bx=716,bw=180,top=162,bh=270,u=Math.min(bw/(maxX-minX),bh/d),ox=bx+(bw-(maxX-minX)*u)/2-minX*u,yp=top+d*u;
+  P.line(ox,top,ox+k.SW*u,top,{stroke:INK,lw:2.2});P.text(ox+k.SW*u/2,top-6,"Screen",{s:6.8,f:"cm",fill:MUTE,align:"c"});
+  k.xs.forEach((x,i)=>{const col=RCOL[i%RCOL.length],px=ox+(x+k.Wp/2)*u;P.path(`M${px} ${yp} L${ox+x*u} ${top} L${ox+(x+k.Wp)*u} ${top} Z`,{stroke:col,lw:0.6});P.rect(px-6,yp,12,8,{fill:col})});
+  dimV(P,Math.min(ox,bx)-14,top,yp,Math.min(ox,bx),ftA(d),k.td?"available":"lens mid-zoom","l");
+  P.text(bx+bw/2,yp+22,`${k.L.name}, ${trS(k.L)}`,{s:7.2,f:"m",align:"c"});P.text(bx+bw/2,yp+32,k.thr?`range ${ftA(k.thr[0])} to ${ftA(k.thr[1])}`:"lens range missing",{s:6.8,fill:MUTE,align:"c"})}
+  // figures
+  let fy=150;const FX=930;P.rect(FX-14,130,CX1-FX+14,350,{fill:SOFT});
+  fig(P,FX,fy,"Projectors",`${k.nProj}${k.sp?" + "+k.sp:""}`,k.sp?"in use + spare":`${k.pos} positions`);fy+=52;
+  fig(P,FX,fy,"Lumens each",k.lmOk?fmt(k.lm):MISS,k.lmOk?`${fmt(k.lmTot)} lm total, rated`:"enter from the spec sheet");fy+=52;
+  fig(P,FX,fy,"Overlap H / V",`${k.c>1?pctS(k.pctH):"-"} / ${k.r>1?pctS(k.pctV):"-"}`,`${k.c>1?rate(k.pctH):"no H blend"}${k.r>1?", V "+rate(k.pctV):""}`);fy+=52;
+  fig(P,FX,fy,"Throw",k.td?ftA(k.td):k.thr?ftA(k.thr[0]):MISS,k.td?`needs ${k.needTR.toFixed(2)}:1`:k.thr?`to ${ftA(k.thr[1])}`:"lens throw ratio missing");fy+=52;
+  fig(P,FX,fy,"Pixel size",`${k.fit.pixelMm.toFixed(2)} mm`,`${(k.ppm*0.0254).toFixed(1)} px per inch`);fy+=52;
+  fig(P,FX,fy,"Power",kwS(k),fin(k.kw)?`${k.circ} x ${R.amps} A @ ${R.volts} V`:"projector watts missing");
+  // specs
+  bubble(P,CX0,524,3,"Specifications","");
+  const C=[{w:96},{w:74,a:"c",f:"m"},{w:96},{w:74,a:"c",f:"m"},{w:96},{w:74,a:"c",f:"m"}];
+  tbl(P,CX0,540,C,[["Screen Width",ftA(k.SW),"Screen Height",ftA(k.SH),"Screen Diagonal",ftA(k.sdiag)],["Raster Width",ftA(k.Wp),"Raster Height",ftA(k.Hp),"Raster Diagonal",ftA(k.diag)],
+    ["Native Resolution",`${k.rw} x ${k.rh}`,"Raster Pixels",`${k.pw} x ${k.ph}`,"Orientation",s.o==="v"?"Portrait":"Landscape"],["Canvas Width",fmt(k.cw)+" px","Canvas Height",fmt(k.ch)+" px","Total Pixels",(k.cw*k.ch/1e6).toFixed(2)+"M"],
+    ["H Overlap",k.c>1?pctS(k.pctH):"-","H Blend",k.c>1?k.bH+" px":"-","H Overlap Width",k.c>1?ftA(k.ovH):"-"],["V Overlap",k.r>1?pctS(k.pctV):"-","V Blend",k.r>1?k.bV+" px":"-","V Overlap Height",k.r>1?ftA(k.ovV):"-"],
+    ["Pixel Size",k.fit.pixelMm.toFixed(2)+" mm","Pixels / Inch",(k.ppm*0.0254).toFixed(1),"Aspect Ratio",`${k.fit.aspectFrac} (${k.fit.aspect.toFixed(2)}:1)`],["Lens Throw Ratio",k.lensOk?`${k.L.a}-${k.L.b}:1`:MISS,"Throw Min",k.thr?ftA(k.thr[0]):MISS,"Throw Max",k.thr?ftA(k.thr[1]):MISS]],
+    {title:`${k.c} x ${k.r} Blend${k.st>1?`, ${k.st}-Stacked`:""}  -  ${k.P.name}  -  ${k.L.name}`,noHead:1,grid:1,labelCols:[0,2,4],rh:16.2});
+  // brightness
+  bubble(P,580,524,4,"Brightness",k.lmOk?`${Math.round(R.derate*100)}% of rated lumens  |  Confirm with a light meter`:"Lumens missing: enter rated lumens from the spec sheet");
+  tbl(P,600,544,[{h:"Item",w:280},{h:"Value",w:170,a:"r",f:"m"}],[["Rated lumens per projector",k.lmOk?fmt(k.lm)+" lm":MISS],["Projectors per position",String(k.st)],["Lumens on each raster after derate",k.lmOk?fmt(k.lm*k.st*R.derate)+" lm":MISS],
+    ["Raster area",`${k.areaFt.toFixed(0)} sf  /  ${(k.Wp*k.Hp).toFixed(1)} m2`],["Screen gain",String(k.gain)],["Brightness",fin(k.ftL)?`${k.ftL.toFixed(1)} ft-L  /  ${fmt(k.nits)} nits`:MISS],["Illuminance on screen",fin(k.lux)?fmt(k.lux)+" lux":MISS],["Target range",`${R.target} to ${R.max} ft-L`]],{noHead:1,rh:14,s:7.8});
+  const bx2=600,bw2=450,maxS=Math.max(R.max*1.2,fin(k.ftL)?k.ftL*1.1:0),by=676;P.rect(bx2,by,bw2,8,{fill:HAIR});P.rect(bx2+bw2*R.target/maxS,by,bw2*(R.max-R.target)/maxS,8,{fill:"#cfe8d6"});
+  if(fin(k.ftL))P.rect(bx2,by,Math.min(bw2,bw2*k.ftL/maxS),8,{fill:k.ftL<R.target?RED:k.ftL>R.max?"#d98a00":"#1d8a45"});P.text(bx2,by+20,"0",{s:6.8,fill:MUTE});P.text(bx2+bw2*R.target/maxS,by+20,`${R.target}`,{s:6.8,fill:MUTE,align:"c"});P.text(bx2+bw2*R.max/maxS,by+20,`${R.max} ft-L`,{s:6.8,fill:MUTE,align:"c"});
+  P.para(bx2,by+38,"Blend zones are matched to the single-projector brightness by the edge blend. Overlap regions raise black level; keep dark looks off true black or add black-level fill.",bw2,{s:6.8,fill:MUTE})}
+
+function mapRows(k){const rows=[];let n=0;for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){n++;rows.push([`P${n}${k.st>1?" x"+k.st:""}`,`Col ${i+1}, row ${j+1}`,fmt(i*(k.pw-k.bH)),fmt(j*(k.ph-k.bV)),`${k.pw} x ${k.ph}`,`${i?k.bH:0} / ${i<k.c-1?k.bH:0}`,`${j?k.bV:0} / ${j<k.r-1?k.bV:0}`])}return rows}
+function shMap(P,s,k,ctx){const R=S.rules,ck=checks(s,k),fails=ck.filter(c=>c[0]==="f").length,warns=ck.filter(c=>c[0]==="w").length;
+  header(P,"Projector Map And Checks",subLine(s,k),[["Checks",fails?`${fails} to fix`:"Pass",`${warns} action item${warns===1?"":"s"}`],["Canvas",`${k.cw} x ${k.ch}`,`${k.ppm.toFixed(1)} px per m`],["Blend H / V",`${k.bH} / ${k.bV} px`,"raster pixels"]]);
+  bubble(P,CX0,112,1,"Raster Map","Canvas origin at the screen's top-left  |  Negative = starts off the screen");
+  const rows=mapRows(k),max=20;let y=tbl(P,CX0,130,[{h:"Proj",w:46,f:"m"},{h:"Position",w:84},{h:"Canvas X",w:62,a:"r",f:"m"},{h:"Canvas Y",w:62,a:"r",f:"m"},{h:"Raster px",w:76,a:"r"},{h:"Blend L / R",w:70,a:"r"},{h:"Blend T / B",w:70,a:"r"}],rows.slice(0,max),{rh:13.5,s:7.6});
+  if(rows.length>max){P.text(CX0,y+12,`+ ${rows.length-max} more positions; copy the full map from the app.`,{s:7.2,fill:MUTE});y+=14}
+  y+=30;bubble(P,CX0,y,2,"Lens Options",k.td?`Throw available ${ftA(k.td)}, needs ${k.needTR.toFixed(2)}:1`:"Enter the available throw in the app to check fit");y+=18;
+  y=tbl(P,CX0,y,[{h:"Lens",w:170},{h:"Throw ratio",w:80,a:"r",f:"m"},{h:"Throw range",w:150,a:"r"},{h:"Fits",w:70,a:"c",f:"m"}],S.lenses.map((l,i)=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a);return[`${l.name}${i===k.lens?"  (selected)":""}`,okL?`${l.a}-${l.b}:1`:MISS,okL?`${ftA(num(l.a)*k.nw)} - ${ftA(num(l.b)*k.nw)}`:MISS,okL&&k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-"]}),{rh:13.5,s:7.6});
+  P.para(CX0,y+14,"Throw ratios come from the lens library (manufacturer lens charts). Confirm any lens shift in the manufacturer's lens calculator before the advance.",470,{s:6.8,fill:MUTE});
+  const HX=540,HW2=CX1-HX;bubble(P,HX,112,3,"Checks","Overlap, coverage, brightness, throw");let hy=142;
+  for(const [t,m] of ck){if(hy>520)break;pill(P,HX,hy,t);hy=P.para(HX+54,hy,m,HW2-54,{s:7.6,lh:9.8})+5}
+  hy+=14;bubble(P,HX,hy,4,"Power And Signal","");hy+=18;
+  hy=tbl(P,HX,hy,[{h:"Item",w:300},{h:"Qty",w:HW2-300,a:"r",f:"m"}],[["Projectors in use",String(k.nProj)],["Spare projectors",String(k.sp)],["Power per projector (spec sheet)",k.watts?`${fmt(k.watts)} W`:MISS],["Total power",kwS(k)],
+    [`${R.amps} A ${R.volts} V circuits`,fin(k.circ)?`${k.circ} (${k.circPer} per projector)`:MISS],["Media server outputs (one per position)",String(k.pos)],["Signal runs",String(k.nProj*R.fiber)],...(k.st>1?[["Signal DA / splitter (stacks)",String(k.pos)]]:[])],{rh:13.5,s:7.6});
+  const sy=Math.min(Math.max(hy+56,640),730);P.text(HX,sy-34,"Sign-off",{s:10,f:"cb"});P.line(HX,sy-29,CX1,sy-29,{stroke:INK,lw:0.8});
+  [["Projection lead",HX],["Video engineer",HX+176],["Date",HX+352]].forEach(([l,x])=>{P.line(x,sy,x+150,sy,{stroke:INK,lw:0.6});P.text(x,sy+10,l,{s:6.8,fill:MUTE})})}
+
+function shCover(P,screens,index){const I=info();const ks=screens.map(s=>({s,k:calc(s)}));
+  const tot=ks.reduce((a,{s,k})=>{const q=Math.max(1,num(s.qty)||1);a.scr+=q;a.proj+=(k.nProj+k.sp)*q;if(fin(k.lmTot))a.lm+=k.lmTot*q;else a.mL=1;if(fin(k.kw)){a.kw+=k.kw*q;a.circ+=k.circ*q}else a.mK=1;return a},{scr:0,proj:0,lm:0,kw:0,circ:0});
+  P.rect(CX0,30,CX1-CX0,170,{fill:NAVY});P.text(CX0+24,64,"Projection Drawing Set  |  Edge Blended Screens",{s:10,f:"cm",fill:"#9fb0d4"});
+  P.para(CX0+24,104,S.proj||"Projection",600,{s:34,f:"cb",fill:"#fff",lh:36});P.text(CX0+24,150,I.venue||"",{s:12,f:"m",fill:"#dbe3f3"});P.text(CX0+24,168,`Issued ${I.date||today()}  |  Prepared by John Morgan, Senior Technical Director, Encore`,{s:8.4,fill:"#9fb0d4"});
+  let fx=CX1-24;for(const [a,b] of [["Screens",String(tot.scr)],["Projectors",String(tot.proj)],["Lumens",tot.mL?(tot.lm?fmt(tot.lm)+"+":MISS):fmt(tot.lm)],["Power",tot.mK?(tot.kw?tot.kw.toFixed(1)+" kW+":MISS):tot.kw.toFixed(1)+" kW"],["Circuits",tot.mK?(tot.circ?tot.circ+"+":MISS):String(tot.circ)]].reverse()){const ww=Math.max(tw(b,20,"cb"),tw(a,6.8,"cm"));P.text(fx,150,a,{s:6.8,f:"cm",fill:"#9fb0d4",align:"r"});P.text(fx,172,b,{s:20,f:"cb",fill:"#fff",align:"r"});fx-=ww+26}
+  P.rect(CX0,200,CX1-CX0,4,{fill:RED});
+  const nT=Math.min(ks.length,5),tw2=(CX1-CX0-(nT-1)*16)/Math.max(nT,1);bubble(P,CX0,232,1,"Screens","Front elevations with blend zones, not to scale relative to each other");
+  ks.slice(0,5).forEach(({s,k},i)=>{const x=CX0+i*(tw2+16),y=250;P.rect(x,y,tw2,150,{fill:SOFT});rasterElev(P,k,{x:x+14,y:y+14,w:tw2-28,h:96},{thin:1});
+    P.text(x+12,y+132,scrLabel(s),{s:9.5,f:"cb"});P.text(x+12,y+144,`${ftA(k.SW)} x ${ftA(k.SH)}  |  ${k.cw} x ${k.ch}`,{s:7,fill:MUTE})});
+  bubble(P,CX0,432,2,"Screen Schedule","");
+  const rows=ks.map(({s,k})=>[s.name||"Screen",Math.max(1,num(s.qty)||1),`${ftA(k.SW)} x ${ftA(k.SH)}`,`${k.c} x ${k.r}${k.st>1?" x"+k.st:""}`,k.P.name.replace("Panasonic ","").replace("Barco ",""),`${k.cw} x ${k.ch}`,k.c>1?pctS(k.pctH):"-",fin(k.ftL)?k.ftL.toFixed(1):MISS,k.L.name,k.nProj+k.sp]);
+  rows.push(["Total (x qty)",tot.scr,"","","","","","","",tot.proj]);
+  tbl(P,CX0,450,[{h:"Screen",w:112,f:"m"},{h:"Qty",w:28,a:"r"},{h:"Size W x H",w:104},{h:"Grid",w:52},{h:"Projector",w:92},{h:"Canvas px",w:72},{h:"H blend",w:46,a:"r"},{h:"ft-L",w:36,a:"r"},{h:"Lens",w:74},{h:"Proj",w:36,a:"r"}],rows.slice(0,14),{rh:15,s:7.6});
+  notes(P,CX0,Math.min(470+(rows.length+1)*15+30,640),652,"General Notes",["Raster sizes, overlaps and canvas pixels are calculated from the screen size, projector resolution and grid. Confirm on site with the alignment camera or test pattern.","Brightness uses rated lumens from the manufacturer spec sheet with the derate shown on each sheet. Verify with a light meter at focus.","Projector, lens and power values come only from manufacturer spec sheets; anything not entered is shown as missing. Confirm lens shift against the manufacturer before the advance.","Overlap regions raise black level. Plan black-level fill in the media server for dark content."]);
+  const IX=CX0+700;bubble(P,IX,432,3,"Sheet Index","");let iy=460;index.forEach(([code,title])=>{if(iy>748)return;P.text(IX,iy,code,{s:8,f:"cb"});P.text(IX+52,iy,title,{s:7.8});P.line(IX,iy+4,CX1,iy+4,{stroke:HAIR,lw:0.4});iy+=13})}
+
+const SHEETS=[["Projection Overview",shOverview],["Projector Map And Checks",shMap]];
+function buildSet(screens,cover=true){screens=screens.filter(s=>calc(s).ok);const index=cover?[["G-001","Cover, screen schedule and sheet index"]]:[];
+  screens.forEach((s,i)=>SHEETS.forEach(([t],j)=>index.push([`P-${i+1}${String(j+1).padStart(2,"0")}`,`${s.name||"Screen"} - ${t}`])));
+  const total=index.length,pages=[];
+  if(cover)pages.push(()=>{const P=mk();frame(P);const ctx={code:"G-001",idx:1,total,title:"Cover and Sheet Index",label:`${screens.length} screen${screens.length===1?"":"s"}`};shCover(P,screens,index);titleBlock(P,ctx);return P.D});
+  screens.forEach((s,i)=>SHEETS.forEach(([t,fn],j)=>pages.push(()=>{const P=mk(),k=calc(s);frame(P);const ctx={code:`P-${i+1}${String(j+1).padStart(2,"0")}`,idx:(cover?2:1)+i*SHEETS.length+j,total,title:t,label:scrLabel(s)};fn(P,s,k,ctx);titleBlock(P,ctx);return P.D})));
+  return pages}
+
+/* ---- media content creation guide (16:9) ---- */
+const GW=960,GH=540,SCR="#3f6fd1";
+function cgInfo(){S.cg=S.cg||{};const d={format:"QuickTime",codec:"ProRes 422",audio:"Stereo 48k",bit:"10 bit minimum",color:"Rec.709",fps:"59.94",extra:"Deliver one file per screen at the full canvas. Also send blank backgrounds and PNG logos for adjustment on site, if applicable."};for(const k in d)if(S.cg[k]==null)S.cg[k]=d[k];return S.cg}
+function cgChrome(P,pg,tot,title,sub){P.rect(0,0,GW,5,{fill:NAVY});P.rect(0,5,110,3,{fill:RED});P.text(40,50,title,{s:21,f:"cb"});if(sub)P.text(40,68,sub,{s:10,fill:MUTE});
+  P.text(GW-40,GH-20,"John Morgan",{s:11,f:"cb",fill:NAVY,align:"r"});P.text(40,GH-20,`${S.proj||""}  |  Media Content Creation Guide  |  ${pg} of ${tot}`,{s:7.2,fill:MUTE});P.line(40,GH-36,GW-40,GH-36,{stroke:HAIR,lw:0.6})}
+function cgCover(P,scr){const I=info();for(let r=0;r<9;r++)for(let c=0;c<11;c++){const v=(r*7+c*13)%11;if(c<r*0.6+2||v<3)continue;const cols=[NAVY,RED,"#ee6a1d","#0a95cf","#5b2fd6","#1e9a4b",SCR];P.rect(560+c*36,r*36+18,32,32,{fill:cols[(r+c*2)%cols.length]})}
+  P.rect(0,0,GW,5,{fill:NAVY});P.text(60,280,"Media Content",{s:44,f:"cb"});P.text(60,326,"Creation Guide",{s:44,f:"cb"});P.rect(60,344,70,4,{fill:RED});
+  P.text(60,376,S.proj||"",{s:15,f:"m"});P.text(60,396,I.venue||"",{s:11,fill:MUTE});P.text(60,438,`${scr.length} projection screen${scr.length===1?"":"s"}  |  Issued ${I.date||today()}`,{s:9.5,fill:MUTE});P.text(60,454,"Prepared by John Morgan, Senior Technical Director, Encore",{s:9.5,fill:MUTE});P.text(GW-40,GH-24,"John Morgan",{s:16,f:"cb",fill:NAVY,align:"r"})}
+function cgScreen(P,pg,tot,s){const k=calc(s);cgChrome(P,pg,tot,"Screen Size, Aspect Ratio, And Canvas",scrLabel(s));
+  const facts=[["Screen size",`${ftA(k.SW)} x ${ftA(k.SH)}`],["Metric",`${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m`],["Aspect ratio",`${(k.SW/k.SH).toFixed(2)} : 1`],["Content canvas",`${k.cw} x ${k.ch}`],["Frame rate",`${cgInfo().fps} fps`]];
+  let fx=40;facts.forEach(([a,b])=>{P.text(fx,98,a,{s:7.4,f:"cm",fill:MUTE});P.text(fx,116,b,{s:12.5,f:"cb"});fx+=Math.max(tw(b,12.5,"cb"),tw(a,7.4,"cm"))+30});
+  const AX=90,AW=780,AY=160,AH=270,u=Math.min(AW/k.SW,AH/k.SH),rw=k.SW*u,rh=k.SH*u,rx=AX+(AW-rw)/2,ry=AY+(AH-rh)/2+6;P.rect(rx,ry,rw,rh,{fill:SCR});
+  for(let i=0;i<k.c-1;i++){const x1=k.xs[i+1],x2=k.xs[i]+k.Wp;if(x2>x1){P.rect(rx+x1*u,ry,(x2-x1)*u,rh,{stroke:"#ffffff",lw:1,dash:[4,3]});P.text(rx+(x1+x2)/2*u,ry+rh+15,`seam ${i+1}: px ${fmt(Math.round(x1*k.ppm))}-${fmt(Math.round(x2*k.ppm))}`,{s:7.6,f:"m",align:"c"})}}
+  for(let j=0;j<k.r-1;j++){const y1=k.ys[j+1],y2=k.ys[j]+k.Hp;if(y2>y1)P.rect(rx,ry+y1*u,rw,(y2-y1)*u,{stroke:"#ffffff",lw:1,dash:[4,3]})}
+  const ts=Math.min(22,Math.max(10,rh*0.16));P.text(rx+rw/2,ry+rh/2+ts*0.2,s.name||"Screen",{s:ts,f:"m",fill:"#fff",align:"c"});P.text(rx+rw/2,ry+rh/2+ts*0.95,`${k.cw} x ${k.ch}`,{s:Math.max(7,ts*0.45),fill:"#e4ebfb",align:"c"});
+  P.line(rx,ry-12,rx+rw,ry-12,{stroke:RED,lw:1});arrowHead(P,rx,ry-12,"l",RED,3);arrowHead(P,rx+rw,ry-12,"r",RED,3);P.text(rx+rw/2,ry-18,ftA(k.SW),{s:9.5,f:"m",align:"c"});
+  P.line(rx-12,ry,rx-12,ry+rh,{stroke:RED,lw:1});arrowHead(P,rx-12,ry,"u",RED,3);arrowHead(P,rx-12,ry+rh,"d",RED,3);P.text(rx-18,ry+rh/2+3,ftA(k.SH),{s:9.5,f:"m",align:"r"});
+  if(k.c>1||k.r>1)P.para(GW/2,GH-66,`Dashed boxes are projector blend zones (${k.c>1?k.bH+" px wide":""}${k.c>1&&k.r>1?", ":""}${k.r>1?k.bV+" px high":""}). Build one seamless canvas; avoid small text, faces and hard vertical lines right on a seam.`,500,{s:8.2,align:"c",lh:10.5})}
+function cgAll(P,pg,tot,scr){cgChrome(P,pg,tot,"All Screens","Relative sizes, left to right as listed in the calculator");
+  const ks=scr.map(s=>({s,k:calc(s)})),gap=24,sum=ks.reduce((a,x)=>a+x.k.SW,0),maxH=Math.max(...ks.map(x=>x.k.SH)),u=Math.min((GW-130-gap*(ks.length-1))/sum,230/maxH);let x=90+((GW-130)-(sum*u+gap*(ks.length-1)))/2;const yb=380;
+  ks.forEach(({s,k})=>{const rw=k.SW*u,rh=k.SH*u;P.rect(x,yb-rh,rw,rh,{fill:SCR});const ts=Math.max(6.5,Math.min(13,rh*0.14,rw/Math.max(6,(s.name||"").length)*1.6));
+    P.text(x+rw/2,yb-rh/2+2,s.name||"Screen",{s:ts,f:"m",fill:"#fff",align:"c"});P.text(x+rw/2,yb-rh/2+2+ts,`${k.cw} x ${k.ch}`,{s:Math.max(5.5,ts*0.6),fill:"#e4ebfb",align:"c"});
+    P.text(x+rw/2,yb+16,`${ftA(k.SW)} x ${ftA(k.SH)}`,{s:7.6,align:"c",fill:MUTE});if(num(s.qty)>1)P.text(x+rw/2,yb+28,`x${num(s.qty)} screens`,{s:7.6,f:"m",align:"c"});x+=rw+gap});P.line(30,yb,GW-30,yb,{stroke:LINE,lw:0.6})}
+function cgExport(P,pg,tot,scr){const C=cgInfo();cgChrome(P,pg,tot,"Export Configuration","One file per screen at its full canvas");const per=Math.min(4,scr.length),cw2=(GW-80)/Math.max(per,1);
+  scr.slice(0,4).forEach((s,i)=>{const k=calc(s),x=40+i*cw2;let y=104;P.text(x,y,s.name||"Screen",{s:12,f:"cb"});y+=22;P.text(x,y,"Canvas size",{s:7.4,f:"cm",fill:MUTE});P.text(x,y+15,`${k.cw} x ${k.ch}`,{s:13,f:"cb"});y+=34;
+    for(const [a,b] of [["Format",C.format],["Codec",C.codec],["Resolution",`${k.cw} x ${k.ch}`],["Frame rate",`${C.fps} fps`],["Audio",C.audio],["Bit depth",C.bit],["Color space",C.color]]){P.text(x,y,a,{s:7.4,fill:MUTE});P.text(x+cw2-26,y,b,{s:8.6,f:"m",align:"r"});P.line(x,y+5,x+cw2-26,y+5,{stroke:HAIR,lw:0.5});y+=17}});
+  P.rect(40,316,GW-80,56,{fill:SOFT});P.para(54,334,C.extra,GW-108,{s:9,lh:12});if(scr.length>4)P.text(40,392,`+ ${scr.length-4} more screens use the same settings at their own canvas size.`,{s:8,fill:MUTE})}
+function cgTips(P,pg,tot){cgChrome(P,pg,tot,"Helpful Tips For Projection","");
+  const tips=[["Blend Seams","Projected screens are built from overlapping projectors. Content is one canvas, but keep small text, faces and thin vertical lines off the seam positions on each screen page."],["Black Levels","Projection can't show true black, and blend zones lift it further. Avoid large pure-black fields; use a deep color or a subtle texture instead."],["Font Size","Stand about 10 ft from your monitor and try to read the text. This simulates what attendees will see in the room."],["Contrast","Projected images lose contrast in a lit room. Use bold type and strong contrast between text and background."]];
+  tips.forEach(([t,b],i)=>{const x=40+(i%2)*450,y=112+Math.floor(i/2)*190;P.circ(x+42,y+42,40,{fill:"#fde4da"});P.text(x+42,y+51,String(i+1),{s:26,f:"cb",fill:"#e8693b",align:"c"});P.text(x+100,y+24,t,{s:15,f:"cb"});P.para(x+100,y+44,b,320,{s:10.6,lh:14,fill:"#33373d"})})}
+function cgPages(){const scr=S.screens.filter(s=>calc(s).ok),L=[];if(!scr.length)return L;const tot=scr.length+4;let p=1;const add=f=>{const P=mk();f(P,p++);L.push(P.D)};
+  add(P=>cgCover(P,scr));scr.forEach(s=>add((P,pg)=>cgScreen(P,pg,tot,s)));add((P,pg)=>cgAll(P,pg,tot,scr));add((P,pg)=>cgExport(P,pg,tot,scr));add((P,pg)=>cgTips(P,pg,tot));return L}
+
+/* ---- renderers ---- */
+const hex2=c=>{let h=c.replace("#","");if(h.length===3)h=h.split("").map(x=>x+x).join("");return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
+const ffam=f=>`Helvetica,Arial,sans-serif`;
+function toSVG(D,VW=PW,VH=PH){let s=`<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" style="background:#fff;font-kerning:none"><rect width="${VW}" height="${VH}" fill="#fff"/>`;
+  for(const o of D){if(o.t==="r")s+=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${o.fill||"none"}" stroke="${o.stroke||"none"}" stroke-width="${o.lw||0}"${o.dash?` stroke-dasharray="${o.dash.join(" ")}"`:""}/>`;
+    else if(o.t==="l")s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${o.stroke||"#000"}" stroke-width="${o.lw||1}"${o.dash?` stroke-dasharray="${o.dash.join(" ")}"`:""}/>`;
+    else if(o.t==="c")s+=`<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.fill||"none"}" stroke="${o.stroke||"none"}" stroke-width="${o.lw||0}"/>`;
+    else if(o.t==="p")s+=`<path d="${o.d}" fill="${o.fill||"none"}" stroke="${o.stroke||"none"}" stroke-width="${o.lw||0}"/>`;
+    else if(o.t==="t"){const a=o.align==="c"?"middle":o.align==="r"?"end":"start";s+=`<text x="${o.x}" y="${o.y}" font-size="${o.s}" font-family="${ffam(o.f)}" ${FONT_OK?"":`font-weight="${o.f==="r"?400:700}"`} text-anchor="${a}" fill="${o.fill||INK}">${esc(o.str)}</text>`}}
+  return s+"</svg>"}
+async function toPDF(lists,size,title){const W=size[0],H=size[1],L=window.PDFLib,{PDFDocument,StandardFonts,rgb}=L;const doc=await PDFDocument.create();doc.setTitle(title);doc.setAuthor("John Morgan, Senior Technical Director");doc.setCreator("TD Projection Designer v"+APP_VERSION);
+  const C=c=>rgb(...hex2(c));const hel={};
+  {hel.r=await doc.embedFont(StandardFonts.Helvetica);hel.b=await doc.embedFont(StandardFonts.HelveticaBold)}
+    for(const D of lists){const p=doc.addPage([W,H]);
+    for(const o of D){if(o.t==="r")p.drawRectangle({x:o.x,y:H-o.y-o.h,width:o.w,height:o.h,...(o.fill?{color:C(o.fill)}:{}),...(o.stroke?{borderColor:C(o.stroke),borderWidth:o.lw||0.5}:{}),...(o.dash?{borderDashArray:o.dash}:{})});
+      else if(o.t==="l")p.drawLine({start:{x:o.x1,y:H-o.y1},end:{x:o.x2,y:H-o.y2},thickness:o.lw||1,color:C(o.stroke||"#000000"),...(o.dash?{dashArray:o.dash}:{})});
+      else if(o.t==="c")p.drawCircle({x:o.x,y:H-o.y,size:o.r,...(o.fill?{color:C(o.fill)}:{}),...(o.stroke?{borderColor:C(o.stroke),borderWidth:o.lw||0.5}:{})});
+      else if(o.t==="p")p.drawSvgPath(o.d,{x:0,y:H,...(o.fill?{color:C(o.fill)}:{}),...(o.stroke?{borderColor:C(o.stroke),borderWidth:o.lw||0.5}:{})});
+      else if(o.t==="t"){if(!o.str)continue;const wd=tw(o.str,o.s,o.f),x=o.align==="c"?o.x-wd/2:o.align==="r"?o.x-wd:o.x,[r,g,b]=hex2(o.fill||INK);
+        p.drawText(o.str,{x,y:H-o.y,size:o.s,font:o.f==="r"?hel.r:hel.b,color:rgb(r,g,b)})}}}
+  return await doc.save()}
+
+function renderSheets(){const s=S.screens[S.sel],I=info();
+  for(const k of["venue","show","pm","designer","date"]){const el=$("i_"+k);if(el&&document.activeElement!==el)el.value=I[k]??(k==="date"?today():"")}
+  const C=cgInfo();for(const k of["format","codec","audio","bit","color","fps","extra"]){const el=$("c_"+k);if(el&&document.activeElement!==el)el.value=C[k]??""}
+  if(!s)return;const set=calc(s).ok?buildSet([s],false):[];$("sheetT").textContent=`Drawing Set: ${s.name||"screen"}`;$("pdfThis").textContent=`${s.name||"Selected screen"}: ${set.length} sheets. 11 x 17.`;
+  $("sheets").innerHTML=set.length?set.map(b=>`<div class="sheet">${toSVG(b())}</div>`).join(""):`<p class="note">Enter the screen size to build the sheets.</p>`;$("sheetN").textContent=set.length?`Sheet 1 of ${set.length}`:"";$("sheets").scrollLeft=0}
+window.__renderSheets=renderSheets;
+/* Download a file the normal browser way (no server needed, works offline). */
+const DL={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)}};
+const fileSafe=s=>String(s||"Projection").replace(/[^\w\- ]+/g,"").trim()||"Projection";
+async function saveBlob(name,blob){const st=$("pdfNote");if(!DL){st.textContent="Downloads are not available in this view. Open the app on its own page to save files.";return}
+  try{await DL.save({filename:name,data:blob});st.textContent=`Saved ${name}`}catch(e){st.textContent="The file was not saved"+(e&&e.message?": "+e.message:".")}}
+async function savePDF(all){const st=$("pdfNote");if(!window.PDFLib){st.textContent="PDF library did not load.";return}st.textContent="Building PDF...";
+  try{const scr=all?S.screens:[S.screens[S.sel]],lists=buildSet(scr,all).map(b=>b());if(!lists.length){st.textContent="No screens with a size entered.";return}
+    const bytes=await toPDF(lists,[PW,PH],`${S.proj||"Projection"} - Projection Drawing Set`);
+    await saveBlob(`${fileSafe(S.proj)} - ${all?"All Screens":fileSafe(S.screens[S.sel].name)} - Projection Drawing Set.pdf`,new Blob([bytes],{type:"application/pdf"}))}catch(e){st.textContent="The PDF was not built"+(e&&e.message?": "+e.message:".")}}
+$("dlAll").onclick=()=>savePDF(true);$("dl1").onclick=()=>savePDF(false);
+$("cgDl").onclick=async()=>{const st=$("pdfNote");if(!window.PDFLib){st.textContent="PDF library did not load.";return}const pg=cgPages();if(!pg.length){st.textContent="No screens with a size entered.";return}st.textContent="Building PDF...";
+  try{const bytes=await toPDF(pg,[GW,GH],`${S.proj||"Projection"} - Media Content Creation Guide`);await saveBlob(`${fileSafe(S.proj)} - Projection Content Guide.pdf`,new Blob([bytes],{type:"application/pdf"}))}catch(e){st.textContent="The PDF was not built."}};
+$("mapCopy").onclick=async()=>{const rows=[["Project",S.proj||""],[]];for(const s of S.screens){const k=calc(s);if(!k.ok)continue;rows.push([s.name||"Screen",`Canvas ${k.cw} x ${k.ch}`,`H blend ${k.bH} px`,`V blend ${k.bV} px`]);
+    rows.push(["Projector","Position","Canvas X","Canvas Y","Raster W","Raster H","Blend L","Blend R","Blend T","Blend B"]);let n=0;
+    for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){n++;rows.push([`P${n}${k.st>1?" x"+k.st:""}`,`Col ${i+1} Row ${j+1}`,i*(k.pw-k.bH),j*(k.ph-k.bV),k.pw,k.ph,i?k.bH:0,i<k.c-1?k.bH:0,j?k.bV:0,j<k.r-1?k.bV:0])}rows.push([])}
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join("\t")).join("\n"));$("pdfNote").textContent="Projector map copied. Paste into Excel or the media server notes."}catch(e){$("pdfNote").textContent="Copy was blocked by this browser."}};
+for(const k of["venue","show","pm","designer","date"])$("i_"+k).addEventListener("input",e=>{info()[k]=e.target.value;save()});
+for(const k of["format","codec","audio","bit","color","fps","extra"])$("c_"+k).addEventListener("input",e=>{cgInfo()[k]=e.target.value;save()});
+$("sheets").addEventListener("scroll",()=>{const c=$("sheets"),i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth)),t=c.children.length;$("sheetN").textContent=t?`Sheet ${i+1} of ${t}`:""},{passive:true});
+$("prevS").onclick=()=>{const c=$("sheets");c.scrollBy({left:-c.clientWidth,behavior:"smooth"})};$("nextS").onclick=()=>{const c=$("sheets");c.scrollBy({left:c.clientWidth,behavior:"smooth"})};
+
+/* ---- equipment list .xlsx, written without libraries ---- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,str]of files){const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
+  const csz=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+const colL=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function equipmentXlsx(){const {T,pjBy,lensBy,scr}=totals(),I=info(),rows=[],merges=[];let r=0;
+  const cell=(c,v,st,f)=>{const ref=colL(c)+(r+1);if(f)return`<c r="${ref}" s="${st}"><f>${xe(f)}</f>${v===""||v==null?"":`<v>${v}</v>`}</c>`;
+    if(v===""||v==null)return st?`<c r="${ref}" s="${st}"/>`:"";return typeof v==="number"?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+  const row=(cells,ht)=>{rows.push(`<row r="${r+1}"${ht?` ht="${ht}" customHeight="1"`:""}>${cells.join("")}</row>`);r++};
+  row([cell(0,"Projection Equipment List",1)],26);merges.push("A1:G1");
+  for(const[k,v]of[["Project",S.proj||""],["Venue / room",I.venue||""],["Date",I.date||today()],["Screens",scr],["Prepared by","John Morgan, Senior Technical Director, Encore"]])row([cell(0,k,9),cell(1,v,10)]);
+  row([cell(0,"Blue cells are inputs: change Spare % or enter the ERF quantity and the order and short/over update.",7)]);merges.push(`A${r}:G${r}`);
+  row([]);const hdr=r+1;row(["Item","Need","Spare %","Order","On ERF","Short / over","Note"].map((h,i)=>cell(i,h,2)),20);
+  ITEMS.forEach((it,i)=>{if(it.length===1){row([cell(0,it[0],3),...[1,2,3,4,5,6].map(c=>cell(c,"",3))]);return}
+    const need=T[it[1]]||0,sp=Number(S.spare[i]??it[2])||0,ord=Math.ceil(need*(1+sp/100)-1e-9),hv=S.have[i],hasHv=!(hv===undefined||hv===""),n_=r+1;
+    const note=it[1]==="proj"?Object.entries(pjBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[1]==="lens"?Object.entries(lensBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[3];
+    row([cell(0,it[0],0),cell(1,need,4),cell(2,sp,6),cell(3,ord,5,`ROUNDUP(B${n_}*(1+C${n_}/100),0)`),cell(4,hasHv?Number(hv):"",6),cell(5,hasHv?Number(hv)-ord:"",8,`IF(ISNUMBER(E${n_}),E${n_}-D${n_},"")`),cell(6,note||"",7)])});
+  const last=r;row([]);row([cell(0,"Screens",3),...[1,2,3,4,5,6].map(c=>cell(c,"",3))]);
+  row(["Screen","Qty","Size (ft)","Grid","Canvas px","H blend","Lens"].map((h,i)=>cell(i,h,2)));
+  for(const s of S.screens){const k=calc(s);if(!k.ok)continue;row([cell(0,s.name||"Screen",0),cell(1,Math.max(1,num(s.qty)||1),4),cell(2,`${(k.SW*3.28084).toFixed(2)} x ${(k.SH*3.28084).toFixed(2)}`,0),cell(3,`${k.c} x ${k.r}${k.st>1?" x"+k.st:""}`,0),cell(4,`${k.cw} x ${k.ch}`,0),cell(5,k.c>1?`${pctS(k.pctH)}, ${k.bH} px`:"-",0),cell(6,k.L.name,0)])}
+  const cols=[40,9,14,12,14,16,56].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${hdr}" topLeftCell="A${hdr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>
+<cols>${cols}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A${hdr}:G${last}"/><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;L${xe(S.proj||"")}&amp;CPrepared by John Morgan&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter></worksheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="+#,##0;[Red]-#,##0;0"/></numFmts>
+<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="16"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>
+<font><b/><sz val="10"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF0000FF"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF6B7079"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF6B7079"/><name val="Arial"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16171A"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE9EBEF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFD3D6DC"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="3" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="3" fontId="3" fillId="0" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="3" fontId="4" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="5" fillId="0" borderId="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="0" fontId="6" fillId="0" borderId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="4" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipStore([["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+    ["docProps/core.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xe((S.proj||"Projection")+" - Equipment List")}</dc:title><dc:creator>John Morgan</dc:creator></cp:coreProperties>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Equipment List" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Equipment List'!$A$${hdr}:$G$${last}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'Equipment List'!$${hdr}:$${hdr}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",styles],["xl/worksheets/sheet1.xml",sheet]])}
+$("xlsEquip").onclick=()=>saveBlob(`${fileSafe(S.proj)} - Projection Equipment List.xlsx`,equipmentXlsx());
+
+/* ===== Brightness and power views ===== */
+const TAGS={mv:"Manufacturer spec",sop:"Encore SOP",calc:"Calculated",est:"Estimate",val:"Requires engineering validation"};
+const ttag=k=>`<span class="ttag t-${k}">${TAGS[k]}</span>`;
+const tcard=(l,v,s,c)=>`<div class="tcard ${c||""}"><span>${esc(l)}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
+function renderBright(s,k){if(!k.ok){$("brC").innerHTML=$("brT").innerHTML=$("brBar").innerHTML="";return}const R=S.rules;
+  if(!k.lmOk){$("brC").innerHTML=tcard("Brightness",MISS,`enter rated lumens for ${esc(k.P.name)} from its spec sheet`,"warn")+tcard("Projector image",`${ft(k.Wp)} x ${ft(k.Hp)}`,`${k.areaFt.toFixed(0)} sf`);$("brBar").innerHTML="";
+    $("brT").innerHTML=`<tbody><tr><td>Rated lumens per projector</td><td class="n">${mis()}</td><td>${ttag("mv")}</td></tr></tbody>`;return}
+  const cl=k.ftL<R.target?"crit":k.ftL>R.max?"warn":"okc";
+  $("brC").innerHTML=tcard("Brightness",`${k.ftL.toFixed(1)} ft-L`,`target ${R.target}-${R.max} ft-L`,cl)+tcard("Luminance",`${fmt(k.nits)} nits`,"cd/m²")+tcard("Illuminance",`${fmt(k.lux)} lux`,"on the screen")+
+    tcard("Lumens per image",fmt(k.lm*k.st*R.derate),`${k.st} x ${fmt(k.lm)} lm x ${Math.round(R.derate*100)}%`)+tcard("Projector image area",`${k.areaFt.toFixed(0)} sf`,`${(k.Wp*k.Hp).toFixed(1)} m²`)+tcard("Total on screen",`${fmt(k.lmTot)} lm`,`${k.nProj} projectors, rated`);
+  const mx=Math.max(R.max*1.2,k.ftL*1.1),p=v=>`${Math.min(100,v/mx*100)}%`;
+  $("brBar").innerHTML=`<div class="meter" style="height:14px"><span style="position:absolute;left:${p(R.target)};width:calc(${p(R.max)} - ${p(R.target)});top:0;bottom:0;background:color-mix(in srgb,var(--ok) 25%,transparent)"></span><i class="${k.ftL<R.target?"f":k.ftL>R.max?"w":""}" style="width:${p(k.ftL)};position:relative"></i></div><p class="note" style="display:flex;justify-content:space-between"><span>0</span><span>Target band ${R.target}-${R.max} ft-L shaded</span><span>${Math.round(mx)} ft-L</span></p>`;
+  $("brT").innerHTML=`<thead><tr><th>Item</th><th class="n">Value</th><th>Source</th></tr></thead><tbody>`+[["Rated lumens per projector",`${fmt(k.lm)} lm`,"mv"],["Projectors per position",String(k.st),"calc"],["Derate (Rules and Settings)",`${Math.round(R.derate*100)}%`,"calc"],
+    ["Lumens on each image",`${fmt(k.lm*k.st*R.derate)} lm`,"calc"],["Projector image size",`${ft(k.Wp)} x ${ft(k.Hp)}`,"calc"],["Screen gain",String(k.gain),"mv"],["Brightness",`${k.ftL.toFixed(1)} ft-L / ${fmt(k.nits)} nits`,"calc"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]}</b></td><td>${ttag(r[2])}</td></tr>`).join("")+`</tbody>`}
+function renderPow(s,k){if(!k.ok){$("powC").innerHTML=$("powT").innerHTML="";return}const R=S.rules,q=Math.max(1,num(s.qty)||1);
+  $("powC").innerHTML=tcard("Total power",kwS(k),k.watts?`${fmt(k.watts)} W each · ${ttag("mv")}`:`add watts for ${esc(k.P.name)}`,k.watts?"":"warn")+tcard("Circuits",fin(k.circ)?String(k.circ):MISS,`${R.amps} A @ ${R.volts} V${k.watts?`, ${k.circPer} per projector`:""}`)+tcard("Projectors",`${k.nProj}${k.sp?" + "+k.sp:""}`,k.sp?"in use + spare":`${k.pos} positions`)+
+    tcard("Signal runs",String(k.nProj*R.fiber),"fiber / HDBaseT / 12G")+tcard("Media server outputs",String(k.pos),k.st>1?`split to ${k.st}-stacks`:"one per position")+tcard("Projector weight",k.wtOk?`${fmt((k.nProj+k.sp)*k.lb)} lb`:MISS,k.wtOk?`${fmt(k.lb)} lb each · ${ttag("mv")}`:"add weight in the projector library",k.wtOk?"":"warn");
+  $("powT").innerHTML=`<thead><tr><th>Item</th><th class="n">Qty</th><th>Note</th></tr></thead><tbody>`+[["Projector feed circuits",fin(k.circ)?k.circ:MISS,`${R.amps} A ${R.volts} V, under ${Math.round(R.pf*100)}% continuous`],["Power cable / stinger",k.nProj,"One per projector"],
+    ["Signal runs",k.nProj*R.fiber,"Per projector"],["Media server outputs (warp + blend)",k.pos,"One per position"],...(k.st>1?[["Signal DA / splitter",k.pos,"Feeds each stack"]]:[]),["Stacking frames",k.st>1?k.pos:0,k.st>1?"Pixel-level convergence":"Not stacked"],["Projector frames",k.pos,"Rigging or ground frame per position"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]===MISS?mis():r[1]}</b></td><td class="note">${r[2]}</td></tr>`).join("")+`</tbody>`+(q>1?`<tfoot><tr><td colspan="3" class="note">Quantities are for one screen; this screen is used ${q} times.</td></tr></tfoot>`:"")}
+/* ===== Projects: one saved project per show, file save/open ===== */
+const PIDX="td-proj-designer-idx",PDAT="td-proj-designer:",V1KEY="tdpd.show",V1KIND="tdprojectiondesigner-show";
+/* Convert a version 1.00 show (saved on this device or as a .tdpd.json file) into a project. */
+function fromV1(o){const u=["ft","in","m","mm"].includes(o.units)?o.units:"ft";
+  return{proj:String(o.name||"Imported show"),screens:(Array.isArray(o.screens)?o.screens:[]).map((x,i)=>({name:String(x.name||"Screen "+(i+1)),qty:1,u,sw:Number(x.screenW)||0,sh:Number(x.screenH)||0,surf:"front",gain:1,pj:"custom",
+    rw:Number(x.resW)||1920,rh:Number(x.resH)||1200,lm:"",o:"h",c:Number(x.cols)||1,r:Number(x.rows)||1,st:1,om:x.overlapMode==="pixels"?"pixels":"percent",oh:Number(x.overlapH)||0,vm:x.vertMode==="manual"?"manual":"auto",ov:Number(x.overlapV)||0,lens:0,td:"",sp:0}))}}
+const BLANK=()=>({proj:"",screens:[],sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),have:{},spare:{},info:{}});
+const PJ={idx:null,stat:"Saved on this device.",ready:false,
+  nid(){return"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},
+  read(id){try{return JSON.parse(localStorage.getItem(PDAT+id))}catch(e){return null}},
+  write(){try{localStorage.setItem(PDAT+this.idx.cur,JSON.stringify(S));localStorage.setItem(PIDX,JSON.stringify(this.idx))}catch(e){this.stat="This browser is not keeping data. Use Save file."}},
+  apply(d){d=d||{};S={...BLANK(),...d,rules:{...DEF_RULES,...(d.rules||{})},pjs:{...DEF_PJ,...(d.pjs||{})},lenses:Array.isArray(d.lenses)&&d.lenses.length?d.lenses:JSON.parse(JSON.stringify(DEF_LENS)),have:d.have||{},spare:d.spare||{}};
+    if(!Array.isArray(S.screens))S.screens=[];S.sel=Math.max(0,Math.min(S.sel||0,S.screens.length-1))},
+  load(){try{this.idx=JSON.parse(localStorage.getItem(PIDX))}catch(e){this.idx=null}
+    if(!this.idx||!this.idx.meta||!this.idx.cur||!this.read(this.idx.cur)){const id=this.nid();let v1=null;try{const o=JSON.parse(localStorage.getItem(V1KEY));if(o&&Array.isArray(o.screens)&&o.screens.length)v1=fromV1(o)}catch(e){}
+      if(v1){this.apply(v1);this.stat="Your version 1.00 show was brought into this project."}else if(!S.proj)S.proj="Sample project";
+      this.idx={cur:id,meta:{[id]:{name:S.proj||"Sample project",updated:Date.now()}}};this.write()}
+    else this.apply(this.read(this.idx.cur));this.ready=true},
+  touch(){if(!this.ready)return;const m=this.idx.meta[this.idx.cur]||(this.idx.meta[this.idx.cur]={});m.name=S.proj||"Untitled project";m.updated=Date.now();this.write();
+    this.stat=`Saved on this device at ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`;const p=$("projStat");if(p)p.textContent=this.stat;this.renderSel()},
+  create(name,data){const id=this.nid();this.idx.meta[id]={name,updated:Date.now()};this.idx.cur=id;this.apply(data||{proj:name});S.proj=name;lastDel=null;$("undo").classList.remove("on");all()},
+  open(id){if(!this.idx.meta[id]||id===this.idx.cur)return;const d=this.read(id);if(!d){this.status("That project is not on this device.");return}this.idx.cur=id;this.apply(d);lastDel=null;$("undo").classList.remove("on");all()},
+  remove(){const id=this.idx.cur,nm=S.proj;delete this.idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}
+    const rest=Object.keys(this.idx.meta).sort((a,b)=>this.idx.meta[b].updated-this.idx.meta[a].updated);
+    if(rest.length){this.idx.cur=rest[0];this.apply(this.read(rest[0]));all()}else this.create("Untitled project");this.status(`Deleted ${nm||"project"}.`)},
+  renderSel(){const sel=$("projSel");if(!sel||!this.idx)return;const ids=Object.keys(this.idx.meta).sort((a,b)=>(this.idx.meta[b].updated||0)-(this.idx.meta[a].updated||0));
+    sel.innerHTML=ids.map(id=>`<option value="${id}"${id===this.idx.cur?" selected":""}>${esc(this.idx.meta[id].name||"Untitled project")}</option>`).join("");$("projCount").textContent=`${ids.length} project${ids.length===1?"":"s"}`},
+  status(t){this.stat=t;const p=$("projStat");if(p)p.textContent=t;tdTop()}};
+async function saveProjFile(){const name=`${fileSafe(S.proj)} - TD Projection Designer.json`,body=JSON.stringify({app:"td-projection-designer",appVersion:APP_VERSION,saved:new Date().toISOString(),project:S},null,1);
+  if(!DL){PJ.status("Downloads are not available in this view. Open the app on its own page to save the file.");return}
+  try{await DL.save({filename:name,data:new Blob([body],{type:"application/json"})});PJ.status(`Saved ${name}`)}catch(e){PJ.status("The project file was not saved.")}}
+function openProjFile(file){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),d=j.kind===V1KIND?fromV1(j):(j.project||j);if(!d||!Array.isArray(d.screens))throw 0;
+    let name=d.proj||file.name.replace(/\.json$/i,"");if(Object.values(PJ.idx.meta).some(m=>m.name===name))name+=` (opened ${today().slice(5)})`;
+    PJ.create(name,{...d,proj:name});PJ.status(`Opened ${file.name} as a new project.`)}catch(e){PJ.status("That file is not a TD Projection Designer project file.")}};r.readAsText(file)}
+$("projSel").addEventListener("change",e=>PJ.open(e.target.value));
+$("pNew").onclick=()=>{PJ.create("New project",{proj:"New project",screens:[{...SAMPLE[1],name:"Screen 1",td:"",sp:0}],rules:{...S.rules},lenses:S.lenses,pjs:S.pjs});tdSet("dashboard");$("proj").focus();$("proj").select()};
+$("pDup").onclick=()=>{const c=JSON.parse(JSON.stringify(S));PJ.create((S.proj||"Project")+" copy",c);PJ.status("Duplicated. Rename it above.")};
+$("pDel").onclick=()=>{$("pConfTxt").textContent=`Delete "${S.proj||"Untitled project"}" from this device? Save a project file first if you may need it.`;$("pConfirm").hidden=false};
+$("pConfNo").onclick=()=>{$("pConfirm").hidden=true};$("pConfYes").onclick=()=>{$("pConfirm").hidden=true;PJ.remove()};
+$("pSave").onclick=saveProjFile;$("pOpen").onclick=()=>$("pFile").click();
+$("pFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)openProjFile(f);e.target.value=""});
+$("tdSave").onclick=saveProjFile;$("tdOpen").onclick=()=>$("pFile").click();
+document.querySelectorAll("[data-proxy]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.proxy).click()));
+
+/* ===== TD workflow shell: top bar, numbered steps, working area, context panel ===== */
+const TDNAV=[["dashboard","Project Dashboard","p"],["screens","Screen Designer","s"],["brightness","Brightness and Lens","s"],["map","Projector Map","s"],["power","Power and Signal","s"],
+  ["content","Content Guide","p"],["equipment","Equipment List","p"],["outputs","Drawings and Outputs","p"],["settings","Rules and Settings","p"]];
+const TDSCR=new Set(TDNAV.filter(x=>x[2]==="s").map(x=>x[0]));
+const TD={view:"dashboard",nav:true,mopen:false};
+function tdIssues(){const out=[];S.screens.forEach((s,i)=>{const k=calc(s);for(const[t,m]of checks(s,k))if(t==="f"||t==="w")out.push({i,s:t,name:s.name||"Screen "+(i+1),m})});return out}
+function tdTop(){const iss=tdIssues(),f=iss.filter(x=>x.s==="f").length,w=iss.filter(x=>x.s==="w").length;
+  $("tdProj").textContent=`${S.proj||"Untitled project"} · ${S.screens.length} screen${S.screens.length===1?"":"s"} · ${PJ.stat}`;
+  const st=$("tdStat");st.className="ttag "+(f?"t-crit":"t-val");st.textContent=f?`${f} critical · ${w} warnings`:w?`${w} warnings · preliminary`:"Preliminary · confirm on site";st.title="Open the issue list";
+  const th=document.documentElement.dataset.theme||"dark";document.querySelectorAll("#tdTop [data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===th))}
+function tdLayout(){const sh=$("shell");sh.classList.toggle("nonav",!TD.nav);sh.classList.toggle("mopen",TD.mopen);sh.classList.toggle("scrv",TDSCR.has(TD.view))}
+function tdNavPaint(){$("tdNav").innerHTML=TDNAV.map(([id,t,k],i)=>`<a href="#${id}" data-v="${id}" class="${TD.view===id?"on":""}" title="${esc(t)}"><span class="k">${i+1}</span><span class="t">${esc(t)}</span>${k==="s"?"<i>screen</i>":""}</a>`).join("")}
+function tdSet(v,fromHash){if(!TDNAV.some(x=>x[0]===v))v="dashboard";TD.view=v;TD.mopen=false;
+  document.querySelectorAll("#tdMain .view").forEach(s=>s.classList.toggle("on",s.dataset.v===v));
+  if(!fromHash&&location.hash.slice(1)!==v)try{history.replaceState(null,"","#"+v)}catch(e){}
+  try{localStorage.setItem("td-proj-view",v)}catch(e){}
+  tdLayout();tdNavPaint();tdAside();if(v==="dashboard")tdDash();window.scrollTo(0,0);
+  if(v==="screens"){const s=S.screens[S.sel];if(s){const k=calc(s);requestAnimationFrame(()=>{drawElev(s,k);drawPlan(s,k)})}}}
+function tdAside(){const top=$("tdAsideTop"),pj=$("tdAsideProj"),scr=TDSCR.has(TD.view)&&S.screens.length;
+  $("checks").style.display=scr?"":"none";$("chkH").style.display=scr?"":"none";
+  if(scr){const s=S.screens[S.sel],k=calc(s);if(!k.ok){top.innerHTML=`<h3>${esc(s.name||"Screen")}</h3><p class="note">${esc(k.errors[0]||"Enter the screen size.")}</p>`;pj.innerHTML="";return}
+    const R=S.rules,bc=!fin(k.ftL)?"warn":k.ftL<R.target?"crit":k.ftL>R.max?"warn":"";
+    top.innerHTML=`<h3>${esc(s.name||"Screen")}${num(s.qty)>1?" x"+num(s.qty):""}</h3><div class="tcards one">
+      ${tcard("Screen",`${ft(k.SW)} x ${ft(k.SH)}`,`${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m · ${s.surf==="rear"?"rear":"front"}`)}
+      ${tcard("Canvas",`${k.cw} x ${k.ch}`,`${k.fit.aspectFrac} · ${ttag("calc")}`)}
+      ${tcard("Overlap",`${k.c>1?pctS(k.pctH):"-"}${k.r>1?" / "+pctS(k.pctV):""}`,`${k.c>1?`H ${k.bH} px`:"no H blend"}${k.r>1?`, V ${k.bV} px`:""} · ${ttag("calc")}`,k.spV<-0.005?"crit":"")}
+      ${tcard("Projectors",`${k.nProj}${k.sp?" + "+k.sp:""}`,`${esc(k.P.name)} · ${k.c} x ${k.r}${k.st>1?" x"+k.st:""} · ${ttag("mv")}`)}
+      ${tcard("Brightness",ftLs(k),fin(k.ftL)?`${fmt(k.nits)} nits · ${ttag("calc")}`:`lumens missing · ${ttag("mv")}`,fin(k.ftL)?bc:"warn")}
+      ${tcard("Throw",k.td?ft(k.td):thrS(k),`${esc(k.L.name)} · ${k.lensOk?ttag("mv"):"throw ratio missing"}`,k.lensOk?"":"warn")}
+      ${tcard("Power",kwS(k),fin(k.kw)?`${k.circ} circuits · ${ttag("mv")}`:"projector watts missing",fin(k.kw)?"":"warn")}</div>`;pj.innerHTML=""}
+  else{top.innerHTML="";const iss=tdIssues();pj.innerHTML=`<h3>Project validation</h3>${iss.length?iss.map(x=>`<a class="iss" href="#screens" data-scr="${x.i}"><i class="dot ${x.s}"></i><span><b>${esc(x.name)}</b> ${esc(x.m)}</span></a>`).join(""):`<div class="iss"><i class="dot"></i><span>No issues on any screen.</span></div>`}`;
+    pj.querySelectorAll("[data-scr]").forEach(a=>a.onclick=e=>{e.preventDefault();S.sel=+a.dataset.scr;all();tdSet("screens")})}}
+function tdDash(){const d=$("tdDash");if(!d)return;const {T,lm,kw,lb,scr,miss}=totals();let px=0,minL=Infinity,minN="";const rows=[];
+  S.screens.forEach((s,i)=>{const k=calc(s);if(!k.ok)return;const q=Math.max(1,num(s.qty)||1),c=checks(s,k),f=c.some(x=>x[0]==="f"),wa=c.some(x=>x[0]==="w");px+=k.cw*k.ch*q;if(fin(k.ftL)&&k.ftL<minL){minL=k.ftL;minN=s.name||"Screen"}
+    rows.push(`<tr class="click" data-scr="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(s.name||"Screen "+(i+1))}${q>1?" x"+q:""}</td><td class="n">${ft(k.SW)} x ${ft(k.SH)}</td><td>${k.c} x ${k.r}${k.st>1?" x"+k.st:""}</td><td>${esc(k.P.name)}</td><td class="n">${k.cw} x ${k.ch}</td><td class="n">${k.c>1?pctS(k.pctH):"-"}</td><td class="n">${fin(k.ftL)?k.ftL.toFixed(1):mis()}</td><td>${esc(k.L.name)}</td></tr>`)});
+  const iss=tdIssues(),fc=iss.filter(x=>x.s==="f").length,wc=iss.filter(x=>x.s==="w").length;
+  d.innerHTML=`<div class="card"><div class="tcards">${tcard("Screens",scr,"each screen x its quantity")}${tcard("Projectors",T.proj||0,`incl. spares · ${ttag("calc")}`)}${tcard("Lumens on screen",miss.lm&&!lm?MISS:fmt(lm),miss.lm?`${miss.lm} screen${miss.lm>1?"s":""} missing lumens`:`rated · ${ttag("mv")}`,miss.lm?"warn":"")}
+    ${tcard("Canvas pixels",`${(px/1e6).toFixed(2)}M`,"all screens")}${tcard("Lowest brightness",isFinite(minL)?`${minL.toFixed(1)} ft-L`:"-",esc(minN),isFinite(minL)&&minL<S.rules.target?"crit":"")}
+    ${tcard("Power",miss.kw&&!kw?MISS:`${kw.toFixed(1)} kW`,miss.kw?`${miss.kw} screen${miss.kw>1?"s":""} missing watts`:`${T.circ||0} circuits · ${ttag("mv")}`,miss.kw?"warn":"")}${tcard("Projector weight",miss.lb&&!lb?MISS:`${fmt(lb)} lb`,miss.lb?`${miss.lb} screen${miss.lb>1?"s":""} missing weight`:`${fmt(lb*0.4536)} kg · ${ttag("mv")}`,miss.lb?"warn":"")}
+    ${tcard("Media server outputs",T.outs||0,"one per position")}${tcard("Validation",fc?`${fc} critical`:wc?`${wc} warnings`:"No issues",fc||wc?"see Project validation":"preliminary, confirm on site",fc?"crit":wc?"warn":"okc")}</div></div>
+    <div class="card"><h2>Screen schedule</h2>${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Screen</th><th class="n">Size</th><th>Grid</th><th>Projector</th><th class="n">Canvas</th><th class="n">H blend</th><th class="n">ft-L</th><th>Lens</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No screens yet.</p>`}
+    <div class="row"><button class="btn pri sm" id="tdAddScr">+ Add screen</button></div></div>`;
+  d.querySelectorAll("tr[data-scr]").forEach(r=>r.onclick=()=>{S.sel=+r.dataset.scr;all();tdSet("screens")});$("tdAddScr").onclick=()=>{$("scrAdd").click()}}
+function tdInit(){
+  $("tdNav").addEventListener("click",e=>{const a=e.target.closest("a[data-v]");if(!a)return;e.preventDefault();tdSet(a.dataset.v)});
+  $("tdNavBtn").onclick=()=>{if(matchMedia("(max-width:760px)").matches)TD.mopen=!TD.mopen;else TD.nav=!TD.nav;tdLayout()};
+  document.querySelectorAll("#tdTop [data-th]").forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem("td-theme",b.dataset.th)}catch(e){}tdTop();const s=S.screens[S.sel];if(s){const k=calc(s);drawElev(s,k);drawPlan(s,k)}});
+  $("tdStat").style.cursor="pointer";$("tdStat").onclick=()=>tdSet("dashboard");
+  window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(v&&v!==TD.view)tdSet(v,true)});
+  const th=()=>document.documentElement.style.setProperty("--toph",$("tdTop").offsetHeight+"px");th();addEventListener("resize",th);new ResizeObserver(th).observe($("tdTop"))}
+try{document.documentElement.dataset.theme=localStorage.getItem("td-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}
+{const _all=all;all=function(){_all();PJ.renderSel();try{tdTop();tdAside();if(TD.view==="dashboard")tdDash()}catch(e){console.error(e)}}}
+{const _rs=renderScreen;renderScreen=function(){_rs();const s=S.screens[S.sel];if(s){const k=calc(s);renderBright(s,k);renderPow(s,k)}try{tdTop();tdAside()}catch(e){}}}
+
+/* ===== Self-tests, offline (service worker) and install ===== */
+function showSelfTests(){const res=runSelfTests(),pass=res.filter(r=>r.pass).length,allOk=pass===res.length,c=$("chipTests");
+  c.className="ttag "+(allOk?"t-mv":"t-crit");c.textContent=(allOk?"✓ ":"✗ ")+`Self-tests ${pass}/${res.length}`;
+  $("testBanner").innerHTML=allOk?"":`<div class="banner bad"><b>Warning: blend-math self-tests are failing.</b> Do not use these results for a show until this is fixed. Details are in Rules and Settings.</div>`;
+  $("testDetail").innerHTML=`<table class="stack"><thead><tr><th>Result</th><th>Source</th><th>Test</th><th>Expected</th></tr></thead><tbody>`+res.map(r=>`<tr><td class="${r.pass?"pass":"fail"}">${r.pass?"PASS":"FAIL"}</td><td>${r.source}</td><td>${esc(r.name)}${r.pass?"":`<div class="fail" style="font-weight:400">${esc(r.fails.join("; "))}</div>`}</td><td class="note">${esc(Object.entries(r.expect).map(([k,v])=>k+" = "+v).join("; "))}</td></tr>`).join("")+`</tbody></table>`;
+  window.__selfTests={pass,total:res.length,allOk,results:res};return allOk}
+$("chipTests").onclick=()=>tdSet("settings");$("chipTests").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tdSet("settings")}};
+function registerSW(){const c=$("chipOffline"),set=(t,cl)=>{c.textContent=t;c.className="ttag "+(cl||"t-calc")};
+  if(!("serviceWorker" in navigator)){set("Offline not supported","t-val");return}
+  if(location.protocol==="file:"){set("Offline: use the live site","t-val");return}
+  set("Preparing offline…");const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("./sw.js").then(()=>navigator.serviceWorker.ready).then(()=>set("Offline ready","t-mv")).catch(()=>set("Offline unavailable","t-val"));
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had)return;$("updateBanner").innerHTML=`<div class="banner info">A new version of the app has been downloaded. <button class="btn sm pri" type="button" onclick="location.reload()">Reload now</button> (your projects are saved).</div>`})}
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("btnInstall").hidden=false});
+$("btnInstall").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$("btnInstall").hidden=true};
+window.addEventListener("appinstalled",()=>{$("btnInstall").hidden=true});
+$("ver").textContent="v"+APP_VERSION;
+window.__PJ=PJ;PJ.load();tdInit();showSelfTests();all();registerSW();{let v=location.hash.slice(1);try{v=v||localStorage.getItem("td-proj-view")||"dashboard"}catch(e){}tdSet(v)}
 }
-function newShow() {
-  return { kind: FILE_KIND, appVersion: APP_VERSION, id: uid(), name: 'New Show', units: 'ft', screens: [newScreen(1)], modified: new Date().toISOString() };
-}
-
-let show = loadLocal() || newShow();
-
-function loadLocal() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return normaliseShow(JSON.parse(raw));
-  } catch (e) { return null; }
-}
-let saveTimer = null;
-function saveLocal() {
-  clearTimeout(saveTimer);
-  setChip('chipSaved', 'Saving…', '');
-  saveTimer = setTimeout(() => {
-    show.modified = new Date().toISOString();
-    show.appVersion = APP_VERSION;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(show));
-      setChip('chipSaved', 'Saved on device', 'ok');
-    } catch (e) {
-      setChip('chipSaved', 'Not saved!', 'bad');
-      toast('Could not save on this device (storage blocked or full). Use "Save show file" to keep your work.');
-    }
-  }, 300);
-}
-
-function num(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
-function normaliseShow(o) {
-  if (!o || typeof o !== 'object' || !Array.isArray(o.screens)) throw new Error('Not a TD Projection Designer show file.');
-  const units = ['ft', 'in', 'm', 'mm'].includes(o.units) ? o.units : 'ft';
-  return {
-    kind: FILE_KIND, appVersion: APP_VERSION, id: String(o.id || uid()),
-    name: String(o.name || 'Untitled Show'), units,
-    screens: o.screens.map((s, i) => ({
-      id: String(s.id || uid()), name: String(s.name || ('Screen ' + (i + 1))),
-      screenW: num(s.screenW, 0), screenH: num(s.screenH, 0),
-      resW: num(s.resW, 0), resH: num(s.resH, 0),
-      cols: num(s.cols, 1), rows: num(s.rows, 1),
-      overlapMode: s.overlapMode === 'pixels' ? 'pixels' : 'percent',
-      overlapH: num(s.overlapH, 0),
-      vertMode: s.vertMode === 'manual' ? 'manual' : 'auto',
-      overlapV: num(s.overlapV, 0),
-    })),
-    modified: o.modified || new Date().toISOString(),
-  };
-}
-
-/* ---------------------------------------------------------------------------
-   UI
---------------------------------------------------------------------------- */
-const $ = (id) => document.getElementById(id);
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function setChip(id, text, cls) { const el = $(id); if (!el) return; el.textContent = text; el.className = 'chip' + (cls ? ' ' + cls : ''); }
-let toastTimer;
-function toast(msg) {
-  let t = document.querySelector('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
-}
-
-function unitLabel() { return show.units; }
-function fmtLen(x) {
-  if (!isFinite(x)) return '—';
-  const u = show.units;
-  if (u === 'ft') {
-    // also feet-and-inches, inches to the nearest 1/4"
-    const neg = x < 0; let totalQ = Math.round(Math.abs(x) * 12 * 4);
-    const ft = Math.floor(totalQ / 48); totalQ -= ft * 48;
-    const inch = Math.floor(totalQ / 4); const q = totalQ % 4;
-    return fmtNum(x, 2) + ' ft (' + (neg ? '−' : '') + ft + '′ ' + inch + ['', '¼', '½', '¾'][q] + '″)';
-  }
-  if (u === 'mm') return fmtNum(x, 0) + ' mm';
-  if (u === 'm') return fmtNum(x, 2) + ' m';
-  return fmtNum(x, 2) + ' in';
-}
-function fmtDiag(x) { return fmtLen(x) + (show.units === 'in' ? '' : ' · ' + Math.round(x * UNIT_MM[show.units] / 25.4) + '″'); }
-
-function renderAll() {
-  $('ver').textContent = 'v' + APP_VERSION;
-  $('verFoot').textContent = 'v' + APP_VERSION;
-  $('showName').value = show.name;
-  $('showUnits').value = show.units;
-  const wrap = $('screens');
-  wrap.innerHTML = '';
-  if (!show.screens.length) {
-    wrap.innerHTML = '<div class="panel empty">No screens yet. Click <b>+ Add screen</b> to start.</div>';
-    return;
-  }
-  show.screens.forEach((s) => wrap.appendChild(renderCard(s)));
-}
-
-function field(label, key, s, attrs) {
-  const v = s[key];
-  return '<label class="f"><span class="lbl">' + label + '</span><input type="number" inputmode="decimal" data-key="' + key + '" value="' + esc(isFinite(v) ? v : '') + '" ' + (attrs || '') + '></label>';
-}
-function seg(label, opts) {
-  return '<span class="seg" role="group" aria-label="' + label + '">' + opts.map(o =>
-    '<button type="button" data-act="' + o[0] + '" class="' + (o[2] ? 'on' : '') + '" aria-pressed="' + !!o[2] + '">' + o[1] + '</button>').join('') + '</span>';
-}
-
-function renderCard(s) {
-  const card = document.createElement('section');
-  card.className = 'panel screen-card';
-  card.dataset.id = s.id;
-  const u = unitLabel();
-  const pct = s.overlapMode === 'percent';
-  const auto = s.vertMode !== 'manual';
-  const unitTxt = pct ? '(%)' : '(px)';
-  const ovAttrs = pct ? 'min="0" max="99" step="any"' : 'min="0" step="1" inputmode="numeric"';
-  card.innerHTML =
-    '<div class="card-head">' +
-      '<input type="text" class="name" data-key="name" aria-label="Screen name" value="' + esc(s.name) + '">' +
-      '<button class="btn small" type="button" data-act="dup">Duplicate</button>' +
-      '<button class="btn small danger" type="button" data-act="del">Delete</button>' +
-    '</div>' +
-    '<div class="screen-body">' +
-      '<div class="inputs">' +
-        '<div class="group"><div class="gtitle">Screen size (' + u + ')</div><div class="row2">' +
-          field('Width', 'screenW', s, 'min="0" step="any"') + field('Height', 'screenH', s, 'min="0" step="any"') +
-        '</div></div>' +
-        '<div class="group"><div class="gtitle">Projector native resolution (px)</div><div class="row2">' +
-          field('Width', 'resW', s, 'min="1" step="1" inputmode="numeric"') + field('Height', 'resH', s, 'min="1" step="1" inputmode="numeric"') +
-        '</div><div class="hint">From the manufacturer\'s spec sheet.</div></div>' +
-        '<div class="group"><div class="gtitle">Projector grid</div><div class="row2">' +
-          field('Columns (across)', 'cols', s, 'min="1" max="20" step="1" inputmode="numeric"') + field('Rows (high)', 'rows', s, 'min="1" max="20" step="1" inputmode="numeric"') +
-        '</div></div>' +
-        '<div class="group"><div class="gtitle" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Overlap entered as' +
-          seg('Overlap entered as', [['mode-percent', '%', pct], ['mode-pixels', 'px', !pct]]) + '</div>' +
-          field('Horizontal ' + unitTxt, 'overlapH', s, ovAttrs) +
-          '<div class="hint">Between side-by-side projectors. % is a percentage of one projector\'s width.</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px">' +
-            '<span class="lbl" style="font-size:13px;font-weight:600;color:var(--muted)">Vertical</span>' +
-            seg('Vertical overlap', [['vert-auto', 'Auto', auto], ['vert-manual', 'Manual', !auto]]) + '</div>' +
-          (auto
-            ? '<div class="hint">Auto: worked out from the screen shape, the same way as Axion\'s calculator. Only used with 2 or more rows.</div>'
-            : field('Vertical ' + unitTxt, 'overlapV', s, ovAttrs) + '<div class="hint">Between stacked projectors. % is a percentage of one projector\'s height.</div>') +
-        '</div>' +
-      '</div>' +
-      '<div class="results" data-role="results"></div>' +
-    '</div>';
-  updateResults(card, s);
-  return card;
-}
-
-function updateResults(card, s) {
-  const box = card.querySelector('[data-role=results]');
-  const { b, fit } = calcAll(s, show.units);
-  card.querySelectorAll('input[type=number]').forEach(inp => inp.classList.remove('invalid'));
-  const bad = [];
-  if (!(s.resW > 0) || !Number.isInteger(s.resW)) bad.push('resW');
-  if (!(s.resH > 0) || !Number.isInteger(s.resH)) bad.push('resH');
-  if (!(s.cols >= 1) || !Number.isInteger(s.cols)) bad.push('cols');
-  if (!(s.rows >= 1) || !Number.isInteger(s.rows)) bad.push('rows');
-  if (b.h.badInput) bad.push('overlapH');
-  if (b.v.badInput) bad.push('overlapV');
-  if (!(s.screenW > 0)) bad.push('screenW');
-  if (!(s.screenH > 0)) bad.push('screenH');
-  bad.forEach(k => { const el = card.querySelector('input[data-key=' + k + ']'); if (el) el.classList.add('invalid'); });
-
-  let html = '';
-  if (b.errors.length) {
-    box.innerHTML = '<div class="errors">' + b.errors.map(esc).join('<br>') + '</div><p class="hint">Fix the highlighted values to see results.</p>';
-    return;
-  }
-  if (b.warnings.length) html += '<div class="warnings">' + b.warnings.map(esc).join('<br>') + '</div>';
-  const n = s.cols * s.rows;
-  html += '<div class="canvas-line"><span class="big" data-out="canvas">' + b.canvasW + ' × ' + b.canvasH + ' px</span>' +
-          '<span class="hint" style="margin:0">total canvas · ' + n + ' projector' + (n === 1 ? '' : 's') + ' (' + s.cols + ' × ' + s.rows + ')</span></div>';
-  const row = (name, val, f, out) => '<tr><td>' + name + '</td><td class="val"' + (out ? ' data-out="' + out + '"' : '') + '>' + val + '</td><td class="formula">' + esc(f) + '</td></tr>';
-  html += '<table><thead><tr><th>Result</th><th>Value</th><th>Formula</th></tr></thead><tbody>';
-  html += row('Blend px, horizontal', b.h.single ? '—' : b.h.blendPx + ' px', b.h.f.blend, 'blendH');
-  html += row('Overlap %, horizontal', b.h.single ? '—' : b.h.pctShown.toFixed(1) + '%', b.h.f.pct, 'pctH');
-  html += row('Blend px, vertical' + (b.v.auto && !b.v.single ? ' (auto)' : ''), b.v.single ? '—' : b.v.blendPx + ' px', b.v.f.blend, 'blendV');
-  html += row('Overlap %, vertical', b.v.single ? '—' : b.v.pctShown.toFixed(1) + '%', b.v.f.pct, 'pctV');
-  html += row('Canvas width', b.canvasW + ' px', b.h.f.canvas, 'canvasW');
-  html += row('Canvas height', b.canvasH + ' px', b.v.f.canvas, 'canvasH');
-  html += '</tbody></table>';
-  if (s.overlapMode === 'percent' && ((!b.h.single && Math.abs(b.h.pct - s.overlapH) > 1e-9) || (s.vertMode === 'manual' && !b.v.single && Math.abs(b.v.pct - s.overlapV) > 1e-9))) {
-    html += '<p class="hint">Blend pixels must be whole numbers, so the % entered is rounded to the nearest pixel. The formula beside each "Overlap %" shows the actual % after rounding.</p>';
-  }
-
-  html += '<div class="group fit" style="margin-top:12px"><div class="gtitle">Screen and image</div>';
-  if (!fit) {
-    html += '<p class="hint">Enter the screen width and height to see pixel size, image sizes and fit.</p>';
-  } else {
-    const u = unitLabel();
-    html += '<table><tbody>';
-    html += row('Pixels per ' + u, fmtNum(fit.ppu, 2), b.canvasW + ' ÷ ' + fmtNum(s.screenW, 4) + '  (canvas width fitted to screen width)');
-    html += row('Pixel size', fit.pixelMm.toFixed(2) + ' mm', fmtNum(s.screenW, 4) + ' ' + u + ' ÷ ' + b.canvasW + (u === 'mm' ? '' : ' × ' + UNIT_MM[u] + ' mm/' + u), 'pixelSize');
-    html += row('Each projector image', fmtLen(fit.projW) + ' × ' + fmtLen(fit.projH), s.resW + ' ÷ ' + fmtNum(fit.ppu, 2) + ',  ' + s.resH + ' ÷ ' + fmtNum(fit.ppu, 2), 'projImage');
-    html += row('Projector image diagonal', fmtDiag(fit.projDiag), '√(' + fmtNum(fit.projW, 3) + '² + ' + fmtNum(fit.projH, 3) + '²)');
-    if (!b.h.single) html += row('Blend zone width', fmtLen(fit.blendW), b.h.blendPx + ' ÷ ' + fmtNum(fit.ppu, 2));
-    if (!b.v.single) html += row('Blend zone height', fmtLen(fit.blendH), b.v.blendPx + ' ÷ ' + fmtNum(fit.ppu, 2));
-    html += row('Screen diagonal', fmtDiag(fit.screenDiag), '√(' + fmtNum(s.screenW, 4) + '² + ' + fmtNum(s.screenH, 4) + '²)');
-    html += row('Canvas aspect ratio', fit.aspectFrac + ' (' + fit.aspect.toFixed(2) + ':1)', b.canvasW + ' : ' + b.canvasH + ' reduced; screen is ' + fit.screenAspect.toFixed(2) + ':1');
-    html += '</tbody></table>';
-    const d = fit.diffH, dLen = Math.abs(d) / fit.ppu;
-    if (Math.abs(d) < 0.5) {
-      html += '<p class="pass" style="font-weight:600">The canvas is exactly the screen\'s shape: the image fills the screen with nothing spilling off.</p>';
-    } else if (Math.abs(d) <= Math.max(1, s.rows - 1)) {
-      html += '<p class="hint">The image is ' + fmtNum(Math.abs(d), 1) + ' px (' + fmtLen(dLen) + ') ' + (d > 0 ? 'taller' : 'shorter') + ' than the screen, only because blend pixels are rounded to whole numbers.</p>';
-    } else if (d > 0) {
-      html += '<p class="warnings" style="font-size:14px">With the width fitted to the screen, the image is <b>' + fmtLen(fit.imageH) + '</b> high: <b>' + fmtNum(d, 0) + ' px</b> (' + fmtLen(dLen) + ') taller than the screen, about ' + fmtNum(d / 2, 0) + ' px off the top and bottom.</p>';
-    } else {
-      html += '<p class="errors" style="font-size:14px">With the width fitted to the screen, the image is only <b>' + fmtLen(fit.imageH) + '</b> high: <b>' + fmtNum(-d, 0) + ' px</b> (' + fmtLen(dLen) + ') short of the screen height, so part of the screen would not be lit.</p>';
-    }
-    if (Math.abs(d) > Math.max(1, s.rows - 1) && fit.matchH) {
-      const m = fit.matchH;
-      if (!m.ok) html += '<p class="hint">Matching the screen shape by changing the horizontal overlap is not possible with this grid (it would need ' + fmtNum(m.px, 1) + ' px).</p>';
-      else {
-        const px = Math.round(m.px);
-        html += '<p style="margin-top:8px">To match the screen shape, horizontal overlap would be <b>' + fmtNum(m.px, 2) + ' px</b> (' + fmtNum(m.px / s.resW * 100, 2) + '%). ' +
-                '<button class="btn small" type="button" data-act="use-h" data-px="' + px + '">Use ' + px + ' px</button></p>' +
-                '<div class="hint" style="font-family:ui-monospace,Menlo,Consolas,monospace">' + esc(m.f) + '</div>';
-      }
-    }
-  }
-  html += '</div>';
-  html += '<div class="diagram" aria-label="Front view diagram">' + diagramSVG(s, b, fit) + '</div>';
-  box.innerHTML = html;
-}
-
-const PROJ_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#14b8a6', '#ec4899', '#84cc16'];
-function diagramSVG(s, b, fit) {
-  const W = b.canvasW, H = b.canvasH;
-  // screen rectangle in canvas pixels (width fitted, centred vertically)
-  const scr = fit ? { x: 0, y: (H - fit.usedH) / 2, w: W, h: fit.usedH } : null;
-  const top = Math.min(0, scr ? scr.y : 0), bottom = Math.max(H, scr ? scr.y + scr.h : H);
-  const big = Math.max(W, bottom - top);
-  const pad = big * 0.04, fs = big * 0.028, sw = big * 0.003;
-  const id = 'd' + s.id.replace(/[^a-z0-9]/gi, '');
-  const font = 'font-family="system-ui,sans-serif"';
-  let g = '<defs><pattern id="' + id + 'h" patternUnits="userSpaceOnUse" width="' + (fs * 0.6) + '" height="' + (fs * 0.6) + '" patternTransform="rotate(45)">' +
-    '<rect width="' + (fs * 0.6) + '" height="' + (fs * 0.6) + '" fill="rgba(255,255,255,0.15)"/>' +
-    '<line x1="0" y1="0" x2="0" y2="' + (fs * 0.6) + '" stroke="rgba(255,255,255,0.85)" stroke-width="' + (fs * 0.18) + '"/></pattern>' +
-    '<clipPath id="' + id + 'c"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>';
-  const short = fit && fit.diffH < -Math.max(1, s.rows - 1);
-  if (scr && short) g += '<rect x="' + scr.x + '" y="' + scr.y + '" width="' + scr.w + '" height="' + scr.h + '" fill="#b3261e" fill-opacity="0.55"/>';
-  g += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0d1117"/>';
-  const stepX = s.resW - b.h.blendPx, stepY = s.resH - b.v.blendPx;
-  let n = 0;
-  for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++, n++) {
-    const col = PROJ_COLORS[n % PROJ_COLORS.length];
-    g += '<rect x="' + (c * stepX) + '" y="' + (r * stepY) + '" width="' + s.resW + '" height="' + s.resH + '" fill="' + col + '" fill-opacity="0.32" stroke="' + col + '" stroke-width="' + sw * 1.5 + '"/>';
-  }
-  for (let c = 1; c < s.cols; c++) if (b.h.blendPx > 0)
-    g += '<rect x="' + (c * stepX) + '" y="0" width="' + b.h.blendPx + '" height="' + H + '" fill="url(#' + id + 'h)"/>';
-  for (let r = 1; r < s.rows; r++) if (b.v.blendPx > 0)
-    g += '<rect x="0" y="' + (r * stepY) + '" width="' + W + '" height="' + b.v.blendPx + '" fill="url(#' + id + 'h)"/>';
-  // labels (skipped when projectors are too small to label)
-  const lfs = Math.min(fs * 1.6, stepY * 0.5, stepX * 0.35);
-  if (lfs > fs * 0.4) {
-    n = 0;
-    for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
-      n++;
-      const cx = c * stepX + s.resW / 2, cy = r * stepY + s.resH / 2;
-      g += '<text x="' + cx + '" y="' + cy + '" fill="#fff" font-size="' + lfs + '" font-weight="700" text-anchor="middle" dominant-baseline="middle" ' + font + '>P' + n + '</text>';
-      if (lfs >= fs * 1.2) g += '<text x="' + cx + '" y="' + (cy + lfs * 0.95) + '" fill="#fff" fill-opacity="0.8" font-size="' + lfs * 0.55 + '" text-anchor="middle" dominant-baseline="middle" ' + font + '>' + s.resW + '×' + s.resH + '</text>';
-    }
-  }
-  const halo = ' paint-order="stroke" stroke="#000" stroke-width="' + fs * 0.25 + '"';
-  for (let c = 1; c < s.cols; c++) if (b.h.blendPx > 0)
-    g += '<text x="' + (c * stepX + b.h.blendPx / 2) + '" y="' + (fs * 1.3) + '" fill="#fff" font-size="' + fs + '" font-weight="700" text-anchor="middle" ' + font + halo + '>' + b.h.blendPx + ' px</text>';
-  if (s.rows > 1 && b.v.blendPx > 0)
-    g += '<text x="' + (fs * 0.6) + '" y="' + (stepY + b.v.blendPx / 2) + '" fill="#fff" font-size="' + fs + '" font-weight="700" dominant-baseline="middle" ' + font + halo + '>' + b.v.blendPx + ' px</text>';
-  if (scr) {
-    if (fit.diffH > Math.max(1, s.rows - 1))
-      g += '<path clip-path="url(#' + id + 'c)" fill="rgba(0,0,0,0.6)" fill-rule="evenodd" d="M0 0H' + W + 'V' + H + 'H0Z M' + scr.x + ' ' + scr.y + 'h' + scr.w + 'v' + scr.h + 'h' + (-scr.w) + 'Z"/>';
-    g += '<rect x="' + scr.x + '" y="' + scr.y + '" width="' + scr.w + '" height="' + scr.h + '" fill="none" stroke="currentColor" stroke-width="' + sw * 2 + '" stroke-dasharray="' + sw * 8 + ' ' + sw * 5 + '"/>';
-  }
-  g += '<text x="' + W / 2 + '" y="' + (bottom + pad * 0.75) + '" fill="currentColor" font-size="' + fs + '" text-anchor="middle" ' + font + '>Canvas ' + W + ' × ' + H + ' px' +
-       (fit ? ' · screen ' + esc(fmtNum(s.screenW, 3)) + ' × ' + esc(fmtNum(s.screenH, 3)) + ' ' + unitLabel() : '') + '</text>';
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (-pad * 0.3) + ' ' + (top - pad * 0.3) + ' ' + (W + pad * 0.6) + ' ' + (bottom - top + pad * 1.2) + '" role="img" aria-label="Front view of ' + esc(s.name) + '" style="color:var(--text)">' + g + '</svg>';
-  const legend = '<div class="legend"><span><i style="background:' + PROJ_COLORS[0] + '55;border-color:' + PROJ_COLORS[0] + '"></i>Projector image (P1 = top left, across then down)</span>' +
-    '<span><i style="background:repeating-linear-gradient(45deg,#888 0 2px,transparent 2px 5px)"></i>Blend zone</span>' +
-    (fit ? '<span><i style="border:2px dashed var(--text);background:none"></i>Screen</span>' : '') +
-    (fit && fit.diffH > Math.max(1, s.rows - 1) ? '<span><i style="background:#000"></i>Off the screen</span>' : '') +
-    (short ? '<span><i style="background:#b3261e"></i>Screen not lit</span>' : '') + '</div>';
-  return svg + legend;
-}
-
-/* --- events --- */
-function findScreen(card) { return show.screens.find(x => x.id === card.dataset.id); }
-function rerenderCard(card, s) { const fresh = renderCard(s); card.replaceWith(fresh); saveLocal(); }
-
-$('screens').addEventListener('input', (e) => {
-  const inp = e.target; const card = inp.closest('.screen-card'); if (!card || !inp.dataset.key) return;
-  const s = findScreen(card); if (!s) return;
-  const k = inp.dataset.key;
-  if (k === 'name') s.name = inp.value;
-  else s[k] = inp.value === '' ? NaN : Number(inp.value);
-  updateResults(card, s);
-  saveLocal();
-});
-$('screens').addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  const card = btn.closest('.screen-card'); const s = findScreen(card); if (!s) return;
-  const act = btn.dataset.act;
-  if (act === 'del') {
-    if (!confirm('Delete "' + s.name + '"? This cannot be undone.')) return;
-    show.screens = show.screens.filter(x => x !== s); renderAll(); saveLocal();
-  } else if (act === 'dup') {
-    const copy = Object.assign({}, s, { id: uid(), name: s.name + ' (copy)' });
-    show.screens.splice(show.screens.indexOf(s) + 1, 0, copy); renderAll(); saveLocal();
-  } else if (act === 'mode-percent' || act === 'mode-pixels') {
-    const mode = act === 'mode-percent' ? 'percent' : 'pixels';
-    if (mode === s.overlapMode) return;
-    // convert the entered values so the result stays the same
-    const conv = (val, res) => {
-      if (!(res > 0) || !isFinite(val)) return 0;
-      return mode === 'pixels' ? Math.round(res * val / 100) : Number((val / res * 100).toFixed(4));
-    };
-    s.overlapH = conv(s.overlapH, s.resW);
-    s.overlapV = conv(s.overlapV, s.resH);
-    s.overlapMode = mode;
-    rerenderCard(card, s);
-  } else if (act === 'vert-auto' || act === 'vert-manual') {
-    const mode = act === 'vert-auto' ? 'auto' : 'manual';
-    if (mode === s.vertMode) return;
-    if (mode === 'manual') {
-      // start from the automatic value so nothing jumps
-      const b = calcBlend(s);
-      if (!b.errors.length && !b.v.single) s.overlapV = s.overlapMode === 'pixels' ? b.v.blendPx : Number(b.v.pct.toFixed(4));
-    }
-    s.vertMode = mode;
-    rerenderCard(card, s);
-  } else if (act === 'use-h') {
-    const px = Number(btn.dataset.px);
-    if (s.overlapMode === 'percent') {
-      // switch to pixels so the exact pixel value is kept
-      s.overlapV = s.resH > 0 ? Math.round(s.resH * s.overlapV / 100) : 0;
-      s.overlapMode = 'pixels';
-      toast('Overlap switched to pixels so the exact value is kept.');
-    }
-    s.overlapH = px;
-    rerenderCard(card, s);
-  }
-});
-
-$('showName').addEventListener('input', (e) => { show.name = e.target.value; saveLocal(); });
-$('showUnits').addEventListener('change', (e) => { show.units = e.target.value; renderAll(); saveLocal(); toast('Units changed. Screen sizes were not converted; re-enter them in the new units if needed.'); });
-$('btnAdd').addEventListener('click', () => {
-  show.screens.push(newScreen(show.screens.length + 1)); renderAll(); saveLocal();
-  const cards = document.querySelectorAll('.screen-card');
-  const last = cards[cards.length - 1]; if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'start' }); const n = last.querySelector('input.name'); if (n) n.select(); }
-});
-$('btnNew').addEventListener('click', () => {
-  if (!confirm('Start a new show? The current show on this device will be replaced. Use "Save show file" first if you want to keep it.')) return;
-  show = newShow(); renderAll(); saveLocal();
-});
-$('btnSaveFile').addEventListener('click', () => {
-  show.modified = new Date().toISOString(); show.appVersion = APP_VERSION;
-  const blob = new Blob([JSON.stringify(show, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  const safe = (show.name || 'show').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'show';
-  a.href = URL.createObjectURL(blob); a.download = safe + '.tdpd.json';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  toast('Show file saved: ' + a.download);
-});
-$('btnOpenFile').addEventListener('click', () => $('fileInput').click());
-$('fileInput').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const o = JSON.parse(await f.text());
-    if (o.kind && o.kind !== FILE_KIND) throw new Error('This file is not a TD Projection Designer show.');
-    const loaded = normaliseShow(o);
-    if (!confirm('Open "' + loaded.name + '" (' + loaded.screens.length + ' screens)? It replaces the show currently on this device.')) return;
-    show = loaded; renderAll(); saveLocal(); toast('Opened ' + f.name);
-  } catch (err) { alert('Could not open that file.\n\n' + err.message); }
-});
-
-/* --- self-test UI --- */
-function showSelfTests() {
-  const res = runSelfTests();
-  const pass = res.filter(r => r.pass).length;
-  const allOk = pass === res.length;
-  const ax = res.filter(r => r.source === 'Axion');
-  setChip('chipTests', (allOk ? '✓ ' : '✗ ') + 'Self-tests ' + pass + '/' + res.length, allOk ? 'ok' : 'bad');
-  $('testBanner').innerHTML = allOk ? '' : '<div class="banner bad"><b>Warning: blend-math self-tests are failing.</b> Do not use these results for a show until this is fixed. Click the red Self-tests chip above for details.</div>';
-  let h = '<p class="hint" style="font-size:13px">These run automatically every time the app opens. <b>Axion</b> tests compare the app with the exact text printed on Axion\'s "Projector Blend Configuration" PDFs (' + ax.length + ' examples). <b>Internal</b> tests are hand-checked arithmetic.</p>';
-  h += '<table><thead><tr><th>Result</th><th>Source</th><th>Test</th><th>Expected</th></tr></thead><tbody>';
-  res.forEach(r => {
-    const exp = Object.entries(r.expect).map(([k, v]) => k + ' = ' + v).join('; ');
-    h += '<tr><td class="' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? 'PASS' : 'FAIL') + '</td><td>' + r.source + '</td><td>' + esc(r.name) +
-      (r.pass ? '' : '<div class="fail" style="font-weight:400">' + esc(r.fails.join('; ')) + '</div>') + '</td><td>' + esc(exp) + '</td></tr>';
-  });
-  h += '</tbody></table>';
-  $('testDetail').innerHTML = h;
-  window.__selfTests = { pass, total: res.length, allOk, results: res };
-  return allOk;
-}
-$('chipTests').addEventListener('click', () => { const d = $('testDialog'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
-$('btnCloseTests').addEventListener('click', () => $('testDialog').close());
-
-/* --- network / offline / install --- */
-function updateNet() { setChip('chipNet', navigator.onLine ? 'Online' : 'No internet', navigator.onLine ? '' : 'warn'); }
-window.addEventListener('online', updateNet); window.addEventListener('offline', updateNet);
-
-let deferredInstall = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; $('btnInstall').hidden = false; });
-$('btnInstall').addEventListener('click', async () => {
-  if (!deferredInstall) return;
-  deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; $('btnInstall').hidden = true;
-});
-window.addEventListener('appinstalled', () => { $('btnInstall').hidden = true; toast('Installed.'); });
-
-function registerSW() {
-  if (!('serviceWorker' in navigator)) { setChip('chipOffline', 'Offline not supported', 'warn'); return; }
-  if (location.protocol === 'file:') { setChip('chipOffline', 'Offline: use the live site', 'warn'); return; }
-  setChip('chipOffline', 'Preparing offline…', '');
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('./sw.js')
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => setChip('chipOffline', 'Offline ready', 'ok'))
-    .catch(() => setChip('chipOffline', 'Offline unavailable', 'warn'));
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController) return;
-    $('updateBanner').innerHTML = '<div class="banner info">A new version of the app has been downloaded. <button class="btn small primary" type="button" onclick="location.reload()">Reload now</button> (your show is saved).</div>';
-  });
-}
-
-/* --- start --- */
-renderAll();
-showSelfTests();
-updateNet();
-saveLocal();
-registerSW();
 </script>
 </body>
 </html>
