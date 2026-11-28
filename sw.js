@@ -4,7 +4,7 @@
      timeout, so a new version shows up as soon as you are online.
    - Everything else (icons, manifest, CDN libraries) is served cache-first.
    VERSION must always match APP_VERSION in index.html. */
-const VERSION = '1.03';
+const VERSION = '1.04';
 const CACHE = 'tdpd-' + VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
 
