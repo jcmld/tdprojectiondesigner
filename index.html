@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TD Projection Designer</title>
 <meta name="description" content="Edge-blended projection planning for corporate events: overlap, blend pixels, canvas, brightness, throw, drawings and pull list.">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TD Projection">
 <style>
@@ -288,7 +290,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const APP_VERSION='1.02';
+const APP_VERSION='1.03';
 /* Projector and lens libraries: names only. Lumens, power, weight and throw ratios come ONLY from
    manufacturer spec sheets, so they start blank and show as "missing" until the user enters them. */
 const DEF_PJ={
