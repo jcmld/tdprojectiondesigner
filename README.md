@@ -6,7 +6,11 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.01)
+## What it does (version 1.02)
+
+Version 1.02 adds the gold TD app icon (home screen, installed app, browser tab).
+
+### Version 1.01
 
 Version 1.01 brings the full TD layout (the same as TD LED Wall Designer and TD Audio Designer) and the drawing set, equipment list and content guide, all on top of the Axion-checked blend math from 1.00.
 
@@ -87,7 +91,7 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.01**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.02**).
 
 ## Data rules
 
