@@ -137,7 +137,14 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
         <p id="projStat" class="note" aria-live="polite" style="flex-basis:100%;margin:0">Saved on this device.</p>
         <div id="pConfirm" class="pconfirm" role="alert" hidden><span id="pConfTxt"></span><button class="btn" id="pConfYes" style="border-color:var(--crit);color:var(--crit)">Delete</button><button class="btn" id="pConfNo">Cancel</button></div>
       </div>
-      <p class="note">Projects are kept in this browser. Use Save file to move a project to another device or send it to someone, and Open file to bring it back in as a new project.</p>
+      <p class="note">Projects are kept in this browser. Use Save file to move a project to another device or send it to someone, and Open file to bring it back in as a new project. To keep every project on all your devices, use Sync across devices below.</p>
+    </div>
+    <div class="card" id="syncCard"><h2>Sync across devices</h2>
+      <p class="note">Keep one sync file in a cloud folder that all your devices can see (iCloud Drive, OneDrive, Google Drive or Dropbox). It holds every project. When two devices change the same project, the newer change wins.</p>
+      <p id="syncStat" aria-live="polite"></p><div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn pri" id="syNow" data-sl="on" hidden>Sync now</button><button class="btn pri" id="syNew" data-sl="off" hidden>Create sync file</button><button class="btn" id="syPick" data-sl="off" hidden>Choose sync file</button>
+      <button class="btn" id="syOpen">Open sync file</button><button class="btn" id="sySave">Save sync file</button><button class="btn" id="syOff" data-sl="on" hidden>Unlink</button>
+      <input type="file" id="syFile" accept=".json,application/json" hidden></div>
     </div>
   </section>
 
@@ -290,7 +297,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const APP_VERSION='1.04';
+const APP_VERSION='1.05';
 /* Projector and lens libraries: names only. Lumens, power, weight and throw ratios come ONLY from
    manufacturer spec sheets, so they start blank and show as "missing" until the user enters them. */
 const DEF_PJ={
@@ -1011,20 +1018,23 @@ const PJ={idx:null,stat:"Saved on this device.",ready:false,
   nid(){return"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},
   read(id){try{return JSON.parse(localStorage.getItem(PDAT+id))}catch(e){return null}},
   write(){try{localStorage.setItem(PDAT+this.idx.cur,JSON.stringify(S));localStorage.setItem(PIDX,JSON.stringify(this.idx))}catch(e){this.stat="This browser is not keeping data. Use Save file."}},
-  apply(d){d=d||{};S={...BLANK(),...d,rules:{...DEF_RULES,...(d.rules||{})},pjs:{...DEF_PJ,...(d.pjs||{})},lenses:Array.isArray(d.lenses)&&d.lenses.length?d.lenses:JSON.parse(JSON.stringify(DEF_LENS)),have:d.have||{},spare:d.spare||{}};
-    if(!Array.isArray(S.screens))S.screens=[];S.sel=Math.max(0,Math.min(S.sel||0,S.screens.length-1))},
+  apply(d,settle){d=d||{};S={...BLANK(),...d,rules:{...DEF_RULES,...(d.rules||{})},pjs:{...DEF_PJ,...(d.pjs||{})},lenses:Array.isArray(d.lenses)&&d.lenses.length?d.lenses:JSON.parse(JSON.stringify(DEF_LENS)),have:d.have||{},spare:d.spare||{}};
+    if(!Array.isArray(S.screens))S.screens=[];S.sel=Math.max(0,Math.min(S.sel||0,S.screens.length-1));
+    if(settle&&this.idx&&this.idx.cur)this.write()},  /* settle: store the tidied project now, so opening it does not count as a change */
   load(){try{this.idx=JSON.parse(localStorage.getItem(PIDX))}catch(e){this.idx=null}
     if(!this.idx||!this.idx.meta||!this.idx.cur||!this.read(this.idx.cur)){const id=this.nid();let v1=null;try{const o=JSON.parse(localStorage.getItem(V1KEY));if(o&&Array.isArray(o.screens)&&o.screens.length)v1=fromV1(o)}catch(e){}
       if(v1){this.apply(v1);this.stat="Your version 1.00 show was brought into this project."}else if(!S.proj)S.proj="Sample project";
       this.idx={cur:id,meta:{[id]:{name:S.proj||"Sample project",updated:Date.now()}}};this.write()}
-    else this.apply(this.read(this.idx.cur));this.ready=true},
-  touch(){if(!this.ready)return;const m=this.idx.meta[this.idx.cur]||(this.idx.meta[this.idx.cur]={});m.name=S.proj||"Untitled project";m.updated=Date.now();this.write();
+    else this.apply(this.read(this.idx.cur),true);this.ready=true},
+  touch(){if(!this.ready)return;let same=false;try{same=localStorage.getItem(PDAT+this.idx.cur)===JSON.stringify(S)}catch(e){}
+    if(same&&this.idx.meta[this.idx.cur]){this.renderSel();return}   /* nothing really changed: keep the project's date */
+    const m=this.idx.meta[this.idx.cur]||(this.idx.meta[this.idx.cur]={});m.name=S.proj||"Untitled project";m.updated=Date.now();this.write();if(window.SYNC)SYNC.changed();
     this.stat=`Saved on this device at ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`;const p=$("projStat");if(p)p.textContent=this.stat;this.renderSel()},
   create(name,data){const id=this.nid();this.idx.meta[id]={name,updated:Date.now()};this.idx.cur=id;this.apply(data||{proj:name});S.proj=name;lastDel=null;$("undo").classList.remove("on");all()},
-  open(id){if(!this.idx.meta[id]||id===this.idx.cur)return;const d=this.read(id);if(!d){this.status("That project is not on this device.");return}this.idx.cur=id;this.apply(d);lastDel=null;$("undo").classList.remove("on");all()},
-  remove(){const id=this.idx.cur,nm=S.proj;delete this.idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}
+  open(id){if(!this.idx.meta[id]||id===this.idx.cur)return;const d=this.read(id);if(!d){this.status("That project is not on this device.");return}this.idx.cur=id;this.apply(d,true);lastDel=null;$("undo").classList.remove("on");all()},
+  remove(){const id=this.idx.cur,nm=S.proj;delete this.idx.meta[id];(this.idx.del=this.idx.del||{})[id]=Date.now();try{localStorage.removeItem(PDAT+id)}catch(e){}if(window.SYNC)SYNC.changed();
     const rest=Object.keys(this.idx.meta).sort((a,b)=>this.idx.meta[b].updated-this.idx.meta[a].updated);
-    if(rest.length){this.idx.cur=rest[0];this.apply(this.read(rest[0]));all()}else this.create("Untitled project");this.status(`Deleted ${nm||"project"}.`)},
+    if(rest.length){this.idx.cur=rest[0];this.apply(this.read(rest[0]),true);all()}else this.create("Untitled project");this.status(`Deleted ${nm||"project"}.`)},
   renderSel(){const sel=$("projSel");if(!sel||!this.idx)return;const ids=Object.keys(this.idx.meta).sort((a,b)=>(this.idx.meta[b].updated||0)-(this.idx.meta[a].updated||0));
     sel.innerHTML=ids.map(id=>`<option value="${id}"${id===this.idx.cur?" selected":""}>${esc(this.idx.meta[id].name||"Untitled project")}</option>`).join("");$("projCount").textContent=`${ids.length} project${ids.length===1?"":"s"}`},
   status(t){this.stat=t;const p=$("projStat");if(p)p.textContent=t;tdTop()}};
@@ -1116,7 +1126,74 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredIns
 $("btnInstall").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$("btnInstall").hidden=true};
 window.addEventListener("appinstalled",()=>{$("btnInstall").hidden=true});
 $("ver").textContent="v"+APP_VERSION;
-window.__PJ=PJ;PJ.load();tdInit();showSelfTests();all();registerSW();{let v=location.hash.slice(1);try{v=v||localStorage.getItem("td-proj-view")||"dashboard"}catch(e){}tdSet(v)}
+
+/* ===== Sync file: share every project between devices through one file in a cloud folder
+   (iCloud Drive, OneDrive, Google Drive, Dropbox). Newer changes win, project by project.
+   Same method, buttons and file layout as TD LED Wall Designer v2.04.
+   Laptop (Chrome/Edge): the file is linked once and synced automatically.
+   Phone/tablet: Open sync file when you start, Save sync file when you finish.
+   This app keeps no private data file on the device, so there is no "Include my data file" box. ===== */
+const NEW_SCREEN_KEYS=["u","sw","sh","rw","rh","c","r","st","om","oh","vm","ov","pj","lm","lens","td","sp","o","surf","gain","qty"];
+const SYNC={handle:null,timer:null,busy:false,ok:false,name:"TD-Projection-Sync.json",KIND:"tdprojectiondesigner-sync",
+  canLink:typeof window.showOpenFilePicker==="function"&&typeof window.showSaveFilePicker==="function",
+  /* an empty placeholder: "Untitled project" / "New project" with no screens or only the untouched starter screen, or the untouched sample project */
+  blank(d){if(!d)return true;if(d.proj==="Sample project"&&JSON.stringify(d.screens)===JSON.stringify(SAMPLE))return true;  /* untouched sample */
+    if(!/^(Untitled|New) project$/.test(d.proj||"Untitled project"))return false;const sc=Array.isArray(d.screens)?d.screens:[];
+    if(!sc.length)return true;if(sc.length>1)return false;const a=sc[0];
+    return[{...SAMPLE[1],name:"Screen 1",td:"",sp:0},{...SAMPLE[0],name:"New screen"}].some(t=>a.name===t.name&&NEW_SCREEN_KEYS.every(k=>String(a[k]??"")===String(t[k]??"")))},  /* the two starter screens */
+  build(){PJ.write();const projects={};
+    for(const id of Object.keys(PJ.idx.meta)){const d=PJ.read(id);if(d&&!this.blank(d))projects[id]={name:PJ.idx.meta[id].name,updated:PJ.idx.meta[id].updated||0,data:d}}
+    return{app:"tdprojectiondesigner",kind:this.KIND,appVersion:APP_VERSION,saved:new Date().toISOString(),projects,deleted:PJ.idx.del||{}}},
+  merge(j){if(!j||j.kind!==this.KIND||!j.projects||typeof j.projects!=="object")throw new Error("That is not a TD Projection sync file.");
+    PJ.write();const idx=PJ.idx;idx.del=idx.del||{};const r={added:0,updated:0,removed:0};let cur=false;
+    for(const[id,t]of Object.entries(j.deleted||{})){if((idx.del[id]||0)<t)idx.del[id]=t;const m=idx.meta[id];
+      if(m&&(m.updated||0)<=t){delete idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}r.removed++;if(id===idx.cur)cur=true}}
+    if(Object.keys(j.projects).length)for(const id of Object.keys(idx.meta))if(!j.projects[id]&&this.blank(PJ.read(id))){delete idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}if(id===idx.cur)cur=true}
+    for(const[id,q]of Object.entries(j.projects)){if(!q||!q.data||(idx.del[id]||0)>=(q.updated||0))continue;const m=idx.meta[id];
+      if(!m||(q.updated||0)>(m.updated||0)){try{localStorage.setItem(PDAT+id,JSON.stringify(q.data))}catch(e){continue}
+        idx.meta[id]={name:q.name||q.data.proj||"Project",updated:q.updated||Date.now()};m?r.updated++:r.added++;if(id===idx.cur)cur=true}}
+    if(!idx.meta[idx.cur]){const rest=Object.keys(idx.meta).sort((a,b)=>idx.meta[b].updated-idx.meta[a].updated);
+      if(rest.length){idx.cur=rest[0];cur=true}else{PJ.create("Untitled project",{proj:"Untitled project",screens:[{...SAMPLE[1],name:"Screen 1",td:"",sp:0}],rules:S.rules,lenses:S.lenses,pjs:S.pjs});cur=false}}
+    try{localStorage.setItem(PIDX,JSON.stringify(idx))}catch(e){}
+    if(cur){const d=PJ.read(idx.cur);if(d){PJ.apply(d,true);all()}}else PJ.renderSel();
+    return r},
+  said(r){const p=[];if(r.added)p.push(`${r.added} new`);if(r.updated)p.push(`${r.updated} updated`);if(r.removed)p.push(`${r.removed} deleted`);return p.length?p.join(", "):"no changes"},
+  stat(t){const el=$("syncStat");if(el)el.innerHTML=t},
+  time(){return new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})},
+  /* phone / tablet / any browser: open and save by hand */
+  open(file){const rd=new FileReader();rd.onload=()=>{try{const r=this.merge(JSON.parse(rd.result));this.stat(`Opened <b>${esc(file.name)}</b> at ${this.time()}: ${this.said(r)}. When you finish, tap <b>Save sync file</b>.`);if(this.handle&&this.ok)this.now(false,r)}
+      catch(e){this.stat("Could not open it: "+esc(e.message||"not a sync file"))}};rd.readAsText(file)},
+  async saveByHand(){const body=JSON.stringify(this.build()),file=new File([body],this.name,{type:"application/json"});
+    try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:this.name});this.stat(`Sync file sent at ${this.time()}. Save it to the same cloud folder and choose <b>Replace</b>.`);return}}
+    catch(e){if(e&&e.name==="AbortError"){this.stat("Not saved.");return}}
+    await DL.save({filename:this.name,data:new Blob([body],{type:"application/json"})});this.stat(`Downloaded ${this.name} at ${this.time()}. Move it into your cloud folder, replacing the old one.`)},
+  /* laptop (Chrome/Edge): link one file and keep it in step automatically */
+  idb(mode,fn){return new Promise((ok,no)=>{const q=indexedDB.open("td-proj-sync",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onerror=()=>no(q.error);
+    q.onsuccess=()=>{try{const t=q.result.transaction("h",mode),st=t.objectStore("h"),rq=fn(st);t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>no(t.error)}catch(e){no(e)}}})},
+  async remember(h){this.handle=h;try{await this.idb("readwrite",st=>h?st.put(h,"file"):st.delete("file"))}catch(e){}this.ui()},
+  async link(create){try{const h=create?await showSaveFilePicker({suggestedName:this.name,types:[{description:"TD Projection sync file",accept:{"application/json":[".json"]}}]})
+      :(await showOpenFilePicker({types:[{description:"TD Projection sync file",accept:{"application/json":[".json"]}}]}))[0];
+      if(!h)return;if(!create&&(await h.requestPermission({mode:"readwrite"}))!=="granted"){this.stat("The app needs permission to change the file.");return}
+      await this.remember(h);await this.now(true)}catch(e){if(e&&e.name!=="AbortError")this.stat("Could not link the file: "+esc(e.message||e))}},
+  async unlink(){await this.remember(null);this.ok=false;this.stat("Sync file unlinked. Projects stay on this device.")},
+  async perm(ask){if(!this.handle)return false;let p=await this.handle.queryPermission({mode:"readwrite"});if(p!=="granted"&&ask)p=await this.handle.requestPermission({mode:"readwrite"});return this.ok=p==="granted"},
+  async now(ask,pre){if(!this.handle||this.busy)return;try{if(!(await this.perm(ask))){this.stat(`Linked to <b>${esc(this.handle.name)}</b>. Click <b>Sync now</b> to reconnect it (the browser asks once each time the app opens).`);this.ui();return}
+      this.busy=true;const f=await this.handle.getFile();let r=pre||{added:0,updated:0,removed:0};
+      if(f.size){const txt=await f.text();let j=null;try{j=JSON.parse(txt)}catch(e){}if(j&&j.kind===this.KIND){const m=this.merge(j);if(!pre||m.added||m.updated||m.removed)r=m}else if(txt.trim()){this.stat(`<b>${esc(this.handle.name)}</b> is not a TD Projection sync file. Choose another file.`);this.busy=false;return}}
+      const w=await this.handle.createWritable();await w.write(JSON.stringify(this.build()));await w.close();
+      this.stat(`Synced with <b>${esc(this.handle.name)}</b> at ${this.time()} (${this.said(r)}). Changes save to it automatically.`)}
+    catch(e){this.stat("Sync did not finish: "+esc(e.message||e)+". Projects are still saved on this device.")}finally{this.busy=false;this.ui()}},
+  changed(){if(!this.handle||!this.ok)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.now(false),3000)},
+  ui(){const c=$("syncCard");if(!c)return;const L=!!this.handle;c.querySelectorAll("[data-sl]").forEach(b=>b.hidden=!this.canLink||(b.dataset.sl==="on")!==L)},
+  async start(){if(this.canLink){try{this.handle=await this.idb("readonly",st=>st.get("file"))||null}catch(e){this.handle=null}}
+    this.ui();if(this.handle)await this.now(false);
+    else this.stat(this.canLink?"Not set up on this computer yet. Use <b>Create sync file</b> on your first device, or <b>Choose sync file</b> to use one you already have.":"On this device: tap <b>Open sync file</b> when you start, and <b>Save sync file</b> when you finish.");
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&this.handle&&this.ok)this.now(false)})}};
+window.SYNC=SYNC;
+$("syNow").onclick=()=>SYNC.now(true);$("syNew").onclick=()=>SYNC.link(true);$("syPick").onclick=()=>SYNC.link(false);$("syOff").onclick=()=>SYNC.unlink();
+$("sySave").onclick=()=>SYNC.saveByHand();$("syOpen").onclick=()=>$("syFile").click();
+$("syFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)SYNC.open(f);e.target.value=""};
+window.__PJ=PJ;PJ.load();tdInit();showSelfTests();all();registerSW();SYNC.start();{let v=location.hash.slice(1);try{v=v||localStorage.getItem("td-proj-view")||"dashboard"}catch(e){}tdSet(v)}
 }
 </script>
 </body>

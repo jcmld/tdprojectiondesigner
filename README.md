@@ -6,9 +6,9 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.04)
+## What it does (version 1.05)
 
-Version 1.04 updates the app icon to the gold TD logo with the PROJECTION wordmark. Version 1.03 finishes the install setup: black theme and background colour, a classic favicon.ico and the iPhone status-bar setting. Version 1.02 added the gold TD app icon (home screen, installed app, browser tab).
+Version 1.05 adds **Sync across devices** (see below). Version 1.04 updates the app icon to the gold TD logo with the PROJECTION wordmark. Version 1.03 finishes the install setup: black theme and background colour, a classic favicon.ico and the iPhone status-bar setting. Version 1.02 added the gold TD app icon (home screen, installed app, browser tab).
 
 ### Version 1.01
 
@@ -78,6 +78,30 @@ The math matches Axion's calculator. Each Axion "Projector Blend Configuration" 
 - **Save file** downloads the project as a `.json` file, to keep a copy, email it or move it to another device. **Open file** brings a project file in as a new project (version 1.00 `.tdpd.json` show files open too).
 - A show saved on this device by version 1.00 is brought into the first project automatically.
 - Nothing is sent anywhere. There is no account or cloud sync in this version.
+- Opening or looking at a project no longer changes its "last changed" date; only real edits do.
+
+## Sync across devices
+
+Keep every project on your laptop, phone and tablet with **one sync file**, `TD-Projection-Sync.json`, kept in a cloud folder all your devices can see (iCloud Drive, OneDrive, Google Drive or Dropbox). The **Sync across devices** card is on the **Project Dashboard**. It works the same way as in TD LED Wall Designer.
+
+**On a laptop (Chrome or Edge)**
+
+- First device: click **Create sync file** and save it in your cloud folder. Other laptops: click **Choose sync file** and pick that same file.
+- From then on every change saves to the file automatically, a few seconds after you make it.
+- Each time the app opens, the browser asks permission once: click **Sync now**.
+- **Unlink** stops syncing on that computer (your projects stay on it).
+
+**On a phone or tablet** (these browsers can't keep a file linked)
+
+- When you start: tap **Open sync file** and pick `TD-Projection-Sync.json` from your cloud folder. Its projects merge into the app.
+- When you finish: tap **Save sync file**. On a phone the share sheet opens: choose **Save to Files**, pick the same cloud folder and choose **Replace**. On other devices the file downloads; move it into the cloud folder, replacing the old one.
+
+**How projects are merged**
+
+- Project by project: when the same project was changed on two devices, the **newer change wins**.
+- A project deleted on one device is deleted on every device, and an older sync file can't bring it back.
+- Empty placeholders ("Untitled project" or "New project" with only the starter screen, and the untouched sample project) are not carried over.
+- This app keeps no private data file on the device, so there is no "Include my data file" box (the LED app has one for its Encore data file).
 
 ## Installing and offline use
 
@@ -91,7 +115,7 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.04**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.05**).
 
 ## Data rules
 

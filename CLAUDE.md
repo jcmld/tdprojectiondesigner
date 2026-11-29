@@ -56,6 +56,7 @@ Long-term goals: an 11×17 PDF drawing set with the title block "Prepared by Joh
 
 ### Storage
 - Projects save on the device (localStorage now; IndexedDB if needed later) and can be saved/opened as project files. No account sync in v1.
+- Since 1.05: **Sync across devices** through one file, `TD-Projection-Sync.json` (kind `tdprojectiondesigner-sync`), in the user's cloud folder. Same method, buttons and file layout as TD LED Wall Designer v2.04 (`SYNC` in `index.html`): linked file on Chrome/Edge (File System Access API, handle kept in IndexedDB `td-proj-sync`), Open/Save by hand on phones. Merge per project, newer `updated` wins, deletions kept in `idx.del`, placeholders skipped (`SYNC.blank`). A project's `updated` date changes only when its data really changes (`PJ.touch` compares; `PJ.apply(d,true)` stores the tidied project without counting it as a change).
 
 ### Offline
 - Must install on phone and laptop and work fully offline, including (later) PDF and Excel export.
