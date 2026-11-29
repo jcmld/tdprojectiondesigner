@@ -40,6 +40,8 @@ Long-term goals: an 11×17 PDF drawing set with the title block "Prepared by Joh
 ### Data
 - Projector, lens and power values come **only** from official manufacturer spec sheets. **Never invent or estimate a value.** If a value is missing, show it clearly as "missing" in the app.
 - The projector/lens library is editable in the app.
+- Since 1.07: `DEF_PJ` holds lumens, watts, body weight (no lens) and a resolution list (`res`, first = native) per model, with the source in `src`; `cage` (cage weight) is always blank in the code because it is not a manufacturer value. `DEF_LENS` has one entry per lens model with `tr` = {projectorKey: [min, max]} throw ratios from that body's official lens list, and `lb` lens weight (blank if not published). `LIBV` marks the library version; `migrate()` updates older saved projects (keeps user-typed values, maps old lens index to `ln` lens name).
+- Weight per projector = body + lens + cage. Brightness multiplier: hot backup = projectors per position, cold backup = 1. Side-by-side spacing is the `sbs` rule (1.5 ft). Recommendation target is the `rec` rule (50 ft-L). Auto grid (`autoGrid`) only chooses columns/rows/overlap and then uses the unchanged Axion math.
 - **Never commit Encore internal data** (inventory, SOP values) — the repository is public. The app lets the user load an Encore data file (JSON or Excel) that is stored on the device only.
 - **Never commit passwords, API keys or private data.**
 

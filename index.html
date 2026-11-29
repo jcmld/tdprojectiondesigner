@@ -91,7 +91,10 @@ td input{min-height:32px;padding:3px 6px;text-align:right;width:76px}td input.wi
 .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px;position:relative}.meter i{display:block;height:100%;background:var(--ok)}.meter i.w{background:var(--warn)}.meter i.f{background:var(--crit)}
 details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
-.vmo{display:none}.vman .vmo{display:flex}
+.vmo{display:none}.vman .vmo{display:flex}.gauto,.redo{display:none}.isauto .gauto,.isred .redo{display:flex}
+.rec{margin:0 0 12px}.rech{margin:0 0 6px;font-size:13px}.recl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.reci{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--pan2);font-size:13px;min-width:0}.reci small{color:var(--mute)}.reci.on{border-color:var(--ok)}
+input:disabled,select:disabled{opacity:.75}
 .banner{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}.banner.bad{background:color-mix(in srgb,var(--crit) 18%,transparent);border:1px solid var(--crit)}.banner.info{background:color-mix(in srgb,var(--acc) 15%,transparent);border:1px solid var(--acc)}
 .miss{color:var(--warn);font-weight:600}.fx{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);margin:2px 0 8px;overflow-wrap:anywhere}
 td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:700}
@@ -168,6 +171,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
     </div>
     <div class="card">
       <h2>Screen inputs</h2>
+      <div id="recBox" class="rec"></div>
       <div class="form" id="form">
         <label>Screen name<input id="f_name"></label>
         <label>Quantity (identical screens)<input id="f_qty" type="number" min="1" inputmode="numeric"></label>
@@ -177,23 +181,28 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
         <label>Surface<select id="f_surf"><option value="front">Front projection</option><option value="rear">Rear projection</option></select></label>
         <label>Screen gain<input id="f_gain" type="number" min="0" step="0.05" inputmode="decimal"></label>
         <label>Projector<select id="f_pj"></select></label>
-        <label>Native resolution<select id="f_rp"><option value="1920x1080">FHD 1920 x 1080</option><option value="1920x1200">WUXGA 1920 x 1200</option><option value="3840x2160">4K UHD 3840 x 2160</option><option value="3840x2400">4K+ 3840 x 2400</option><option value="">Custom</option></select></label>
+        <label>Resolution (this projector)<select id="f_rp"></select></label>
         <label>Native width (px)<input id="f_rw" type="number" min="1" step="1" inputmode="numeric"></label>
         <label>Native height (px)<input id="f_rh" type="number" min="1" step="1" inputmode="numeric"></label>
         <label>Lumens per projector (spec sheet)<input id="f_lm" type="number" min="0" step="100" inputmode="numeric" placeholder="missing"></label>
         <label>Orientation<select id="f_o"><option value="h">Landscape</option><option value="v">Portrait</option></select></label>
+        <label>Projector count<select id="f_grid"><option value="auto">Auto, from minimum overlap</option><option value="manual">Manual columns and rows</option></select></label>
+        <label class="gauto">Minimum overlap (%)<input id="f_minov" type="number" min="0" max="49" step="any" inputmode="decimal"></label>
         <label>Columns (wide)<input id="f_c" type="number" min="1" inputmode="numeric"></label>
         <label>Rows (high)<input id="f_r" type="number" min="1" inputmode="numeric"></label>
-        <label>Stacked per position<select id="f_st"><option value="1">Single</option><option value="2">Double stack</option><option value="3">Triple stack</option></select></label>
+        <label>Projectors per position<select id="f_st"><option value="1">1 (no redundancy)</option><option value="2">2</option><option value="3">3</option></select></label>
+        <label class="redo">Arrangement<select id="f_arr"><option value="stacked">Stacked (one above the other)</option><option value="side">Side by side</option></select></label>
+        <label class="redo">Backup type<select id="f_bk"><option value="hot">Hot: all on, brightness adds up</option><option value="cold">Cold: standby, brightness of one</option></select></label>
         <label>Overlap entered as<select id="f_om"><option value="percent">Percent of one projector</option><option value="pixels">Pixels</option></select></label>
         <label><span id="l_oh">Horizontal overlap</span><input id="f_oh" type="number" min="0" step="any" inputmode="decimal"></label>
         <label>Vertical overlap<select id="f_vm"><option value="auto">Auto, from screen shape (Axion)</option><option value="manual">Manual</option></select></label>
         <label class="vmo"><span id="l_ov">Vertical overlap</span><input id="f_ov" type="number" min="0" step="any" inputmode="decimal"></label>
-        <label>Lens<select id="f_lens"></select></label>
+        <label>Lens<select id="f_ln"></select></label>
         <label>Throw distance available (blank = any)<input id="f_td" type="number" min="0" step="any" inputmode="decimal" placeholder="Any"></label>
         <label>Spare projectors<input id="f_sp" type="number" min="0" inputmode="numeric"></label>
       </div>
       <p class="note">The math follows Axion's blend calculator: you enter the horizontal overlap, the canvas width is fitted to the screen width, and with two or more rows the vertical overlap is worked out from the screen shape (Auto) unless you set it yourself (Manual). Switching % / px converts the values so the result stays the same. Throw distance is measured lens to screen, in the screen units.</p>
+      <p class="note"><b>Projector count Auto:</b> the app picks the fewest projectors whose blend gives at least your minimum overlap (columns, rows and overlap are then filled in for you). <b>Redundancy:</b> a hot backup runs all projectors at once, so brightness adds up; a cold backup sits on standby, so brightness counts one projector. Side-by-side projectors sit <span class="sbsv">1.5</span> ft apart, centre to centre (change it in Rules). The lens list shows only lenses the manufacturer lists for the chosen projector; Auto picks one that reaches your throw.</p>
     </div>
     <div class="card"><h2>Formulas <span class="ttag t-calc">Calculated</span></h2><div id="fxList"></div></div>
   </section>
@@ -208,7 +217,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
     </div>
     <div class="card"><h2>Lens options <span class="ttag t-mv">Manufacturer spec</span></h2>
       <div class="scroll"><table class="stack" id="lensTab"></table></div>
-      <details style="margin-top:10px"><summary>Lens library (edit to match your lenses)</summary><div class="scroll"><table class="stack" id="lensLib" style="margin-top:8px"></table></div><div class="row"><button class="btn" id="addLens">Add lens</button><button class="btn" id="resetL">Reset lenses</button></div><p class="note">Throw ratios start blank: enter each lens's minimum and maximum throw ratio from the manufacturer's lens chart for the projector body you use (4K bodies and other brands differ). Until then throw shows as missing.</p></details>
+      <details style="margin-top:10px"><summary>Lens library (edit to match your lenses)</summary><label style="margin-top:8px;max-width:340px">Show lenses for<select id="lensPj"></select></label><div class="scroll"><table class="stack" id="lensLib" style="margin-top:8px"></table></div><div class="row"><button class="btn" id="addLens">Add lens for this projector</button><button class="btn" id="resetL">Reset lenses</button></div><p class="note">Lenses and throw ratios come from each manufacturer's official lens list for that projector body (Panasonic for PT-RZ / PT-RQ, Barco TLD+ for UDX). The same lens can have a different throw ratio on a different body, so each projector has its own list. Lens weights are the manufacturer's published weights; blank means the manufacturer page did not give one ("missing").</p></details>
     </div>
   </section>
 
@@ -256,7 +265,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
     </div>
     <div class="card"><h2>Projector library <span class="ttag t-mv">Manufacturer spec</span></h2>
       <div class="scroll"><table class="stack" id="pjLib"></table></div>
-      <p class="note">Enter lumens, watts and weight from each projector's official spec sheet. Blank values show as missing; the app never guesses them. Choosing a projector on a screen fills its lumens from here.</p>
+      <p class="note">Lumens, watts and body weight (without lens) are filled in from each projector's official spec sheet; hover or tap the name to see the source. <b>Cage weight</b> is your own number for the frame you hang each model in: it starts blank (missing) because it is not a manufacturer value. Resolutions are the ones the projector can be set to (first = native). Blank values show as missing; the app never guesses them. Choosing a projector on a screen fills its lumens and resolution from here.</p>
     </div>
   </section>
 
@@ -299,30 +308,70 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const APP_VERSION='1.06';
-/* Projector and lens libraries: names only. Lumens, power, weight and throw ratios come ONLY from
-   manufacturer spec sheets, so they start blank and show as "missing" until the user enters them. */
+const APP_VERSION='1.07';
+/* Projector and lens libraries. Every value below is copied from the manufacturer's official pages
+   (Panasonic docs.connect.panasonic.com / Panasonic regional spec pages, Barco spec sheets and manuals), checked Nov 2026.
+   Lumens = ISO 21118 (Panasonic) / ANSI (Barco) rated output. Watts = maximum power consumption at 200-240 V.
+   Weight = projector body without lens. Cage weight is not a manufacturer value: it starts blank ("missing") for the user to enter.
+   Anything the manufacturer does not publish (some lens weights) stays blank and shows as "missing". */
+const LIBV=2;
 const DEF_PJ={
- custom:{name:"Custom projector",lm:"",w:"",lb:""},
- rz21:{name:"Panasonic PT-RZ21K",lm:"",w:"",lb:""},
- rz31:{name:"Panasonic PT-RZ31K",lm:"",w:"",lb:""},
- rq35:{name:"Panasonic PT-RQ35K",lm:"",w:"",lb:""},
- udxw:{name:"Barco UDX-W32",lm:"",w:"",lb:""},
- udx4k:{name:"Barco UDX-4K32",lm:"",w:"",lb:""}};
-const DEF_LENS=[{name:"ET-D75LE50",a:"",b:""},{name:"ET-D75LE6",a:"",b:""},{name:"ET-D75LE10",a:"",b:""},{name:"ET-D75LE20",a:"",b:""},{name:"ET-D75LE30",a:"",b:""},{name:"ET-D75LE40",a:"",b:""}];
-const DEF_RULES={derate:1,target:15,max:60,poor:10,good:20,waste:35,volts:208,amps:20,pf:0.8,fiber:1};
-const RLAB={derate:"Lumen derate (1 = rated output)",target:"Minimum brightness (ft-L)",max:"Too bright above (ft-L)",poor:"Overlap poor below (%)",good:"Overlap excellent above (%)",waste:"Overlap wasteful above (%)",volts:"Circuit volts",amps:"Circuit amps",pf:"Continuous load limit (fraction)",fiber:"Signal runs per projector"};
+ custom:{name:"Custom projector",lm:"",w:"",lb:"",cage:"",res:["1920x1080","1920x1200","3840x2160","3840x2400"],src:""},
+ rz21:{name:"Panasonic PT-RZ21K",lm:20000,w:1510,lb:108,cage:"",res:["1920x1200","1920x1080"],src:"Panasonic PT-RZ21K spec: 20,000 lm, WUXGA 1920 x 1200, 1,510 W max, approx. 49 kg (108 lb) without lens"},
+ rz31:{name:"Panasonic PT-RZ31K",lm:30000,w:2870,lb:174.2,cage:"",res:["1920x1200","1920x1080"],src:"Panasonic PT-RZ31K spec: 30,000 lm (HIGH), WUXGA, 2,870 W, 79 kg (174.2 lb)"},
+ rq35:{name:"Panasonic PT-RQ35K",lm:30500,w:2550,lb:153.9,cage:"",res:["3840x2400","3840x2160","1920x1200","1920x1080"],src:"Panasonic PT-RQ35K spec: 30,500 lm, 4K 3840 x 2400 (Quad Pixel Drive), 2,550 W max, 69.8 kg (153.9 lb)"},
+ rq25:{name:"Panasonic PT-RQ25K",lm:20000,w:1490,lb:77.2,cage:"",res:["3840x2400","3840x2160","1920x1200","1920x1080"],src:"Panasonic PT-RQ25K spec: 20,000 lm, 4K 3840 x 2400 (Quad Pixel Drive), 1,490 W max (200-240 V), approx. 35 kg (77.2 lb)"},
+ rq18:{name:"Panasonic PT-RQ18K",lm:16000,w:1190,lb:77.2,cage:"",res:["3840x2400","3840x2160","1920x1200","1920x1080"],src:"Panasonic PT-RQ18K spec: 16,000 lm, 4K 3840 x 2400 (Quad Pixel Drive), 1,190 W max (200-240 V), approx. 35 kg (77.2 lb)"},
+ udxw:{name:"Barco UDX-W32",lm:31000,w:3100,lb:202,cage:"",res:["1920x1200","1920x1080"],src:"Barco UDX-W32 spec: 31,000 ANSI lumens, 1920 x 1200, 3,100 W max, 92 kg (202 lb)"},
+ udx4k:{name:"Barco UDX-4K32",lm:29000,w:3100,lb:202,cage:"",res:["3840x2400","3840x2160","2560x1600"],src:"Barco UDX-4K32 spec: 29,000 ANSI lumens (4K UHD), 3840 x 2400 (2560 x 1600 native), 3,100 W max, 92 kg (202 lb)"}};
+/* Lenses: one entry per lens model (no duplicates). tr = [min, max] throw ratio for each projector body, from that
+   projector's official lens list. A lens appears for a projector only if the manufacturer lists it for that body. */
+const PA_ALL=["rz21","rz31","rq35"],PQ=["rq25","rq18"],UDXW=["udxw"],UDX4=["udx4k"];
+function L_(name,pa,pq,lb,onlyA){const tr={};if(pa)for(const k of(onlyA||PA_ALL))tr[k]=pa.slice();if(pq)for(const k of PQ)tr[k]=pq.slice();return{name,tr,lb:lb??""}}
+const RQ35_ONLY=["rq35"],RZ21_RQ35=["rz21","rq35"],NOT_RZ=["rq35"];
+const DEF_LENS=[
+ L_("ET-D3LEF70 fisheye",["",""],["",""],"",PA_ALL),
+ L_("ET-D75LE95 (fixed)",[0.364,0.364],[0.437,0.437],""),
+ L_("ET-D3LEU100 (fixed)",[0.370,0.370],[0.447,0.447],""),
+ L_("ET-D3LEU101 (fixed)",[0.370,0.370],[0.447,0.447],"",RQ35_ONLY),
+ L_("ET-D3LEW50 (fixed)",[0.694,0.694],[0.838,0.838],""),
+ L_("ET-D75LE50 (fixed)",[0.694,0.694],null,"",["rz21","rz31"]),
+ L_("ET-D3LEW200",[0.645,0.850],[0.779,1.03],""),
+ L_("ET-D3LEW201",[0.645,0.850],[0.779,1.03],"",RQ35_ONLY),
+ L_("ET-D3LEW300",[0.770,0.933],[0.924,1.12],"",RZ21_RQ35),
+ L_("ET-D3LEW60",[0.924,1.10],[1.11,1.32],""),
+ L_("ET-D75LE6",[0.924,1.10],[1.11,1.32],19.2),
+ L_("ET-D3LEW600",[0.924,1.28],[1.12,1.55],"",RQ35_ONLY),
+ L_("ET-D3LEW10",[1.26,1.72],[1.52,2.07],""),
+ L_("ET-D75LE10",[1.30,1.67],[1.56,2.01],13.4),
+ L_("ET-D3LES20",[1.67,2.41],[2.00,2.90],""),
+ L_("ET-D3LES250",[1.67,2.41],[2.00,2.90],"",RQ35_ONLY),
+ L_("ET-D75LE20",[1.67,2.41],[2.00,2.90],11.5),
+ L_("ET-D3LET30",[2.40,4.66],[2.88,5.61],12.8),
+ L_("ET-D75LE30",[2.40,4.66],[2.89,5.61],11.5),
+ L_("ET-D3LET40",[4.61,7.41],[5.54,8.90],""),
+ L_("ET-D75LE40",[4.62,7.38],[5.55,8.86],11.0),
+ L_("ET-D3LET80",[7.34,13.8],[8.83,16.6],""),
+ L_("ET-D75LE8",[7.34,13.8],[8.83,16.6],18.7)];
+for(const[n,a,b,w4]of[["TLD+ 0.37:1 UST (fixed)",0.37,0.37,1],["TLD+ 0.65-0.85:1",0.65,0.85,1],["TLD+ 0.73:1 (fixed)",0.73,0.73,0],["TLD+ 0.8-1.16:1",0.8,1.16,1],["TLD+ 1.2:1 (fixed)",1.2,1.2,0],
+  ["TLD+ 1.25-1.6:1",1.25,1.6,1],["TLD+ 1.5-2.0:1",1.5,2.0,1],["TLD+ 2.0-2.8:1",2.0,2.8,1],["TLD+ 2.8-4.5:1",2.8,4.5,1],["TLD+ 4.5-7.5:1",4.5,7.5,1],["TLD+ 7.5-11.5:1",7.5,11.5,1]]){
+  const tr={udxw:[a,b]};if(w4)tr.udx4k=[a,b];DEF_LENS.push({name:n,tr,lb:""})}
+const OLD_LENS_NAMES=["ET-D75LE50 (fixed)","ET-D75LE6","ET-D75LE10","ET-D75LE20","ET-D75LE30","ET-D75LE40"];
+/* A new screen: feet, auto grid from 15 % minimum overlap, single PT-RQ25K. */
+const NEW_SCREEN={name:"Screen 1",qty:1,u:"ft",sw:40,sh:22.5,surf:"front",gain:1,pj:"rq25",rw:3840,rh:2400,lm:20000,o:"h",c:2,r:1,st:1,arr:"stacked",bk:"hot",grid:"auto",minov:15,om:"percent",oh:20,vm:"auto",ov:0,ln:"",td:"",sp:0};
+const DEF_RULES={derate:1,target:15,max:60,rec:50,sbs:1.5,spill:15,poor:10,good:20,waste:35,volts:208,amps:20,pf:0.8,fiber:1};
+const RLAB={derate:"Lumen derate (1 = rated output)",target:"Minimum brightness (ft-L)",rec:"Recommend projectors for at least (ft-L)",sbs:"Side-by-side spacing, centre to centre (ft)",spill:"Auto grid: most raster spill allowed (%)",max:"Too bright above (ft-L)",poor:"Overlap poor below (%)",good:"Overlap excellent above (%)",waste:"Overlap wasteful above (%)",volts:"Circuit volts",amps:"Circuit amps",pf:"Continuous load limit (fraction)",fiber:"Signal runs per projector"};
 const SAMPLE=[
- {name:"Axion example",qty:1,u:"m",sw:12,sh:3,surf:"front",gain:1,pj:"custom",rw:1920,rh:1200,lm:10000,o:"h",c:3,r:1,st:1,om:"percent",oh:25,vm:"auto",ov:0,lens:2,td:"",sp:0},
- {name:"GS main blend",qty:1,u:"ft",sw:54,sh:13.5,surf:"front",gain:1,pj:"rz21",rw:1920,rh:1200,lm:"",o:"h",c:3,r:1,st:2,om:"percent",oh:25,vm:"auto",ov:0,lens:3,td:60,sp:1}];
-let S={proj:"",screens:JSON.parse(JSON.stringify(SAMPLE)),sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),have:{},spare:{}};
+ {name:"GS main blend",qty:1,u:"ft",sw:54,sh:13.5,surf:"front",gain:1,pj:"rz21",rw:1920,rh:1200,lm:20000,o:"h",c:3,r:1,st:2,arr:"stacked",bk:"hot",grid:"auto",minov:15,om:"percent",oh:25,vm:"auto",ov:0,ln:"",td:60,sp:1},
+ {name:"Axion example",qty:1,u:"m",sw:12,sh:3,surf:"front",gain:1,pj:"custom",rw:1920,rh:1200,lm:10000,o:"h",c:3,r:1,st:1,arr:"stacked",bk:"hot",grid:"manual",minov:15,om:"percent",oh:25,vm:"auto",ov:0,ln:"",td:"",sp:0}];
+let S={proj:"",screens:JSON.parse(JSON.stringify(SAMPLE)),sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),libv:LIBV,have:{},spare:{}};
 let shT=null;
 const save=()=>{if(window.__PJ)window.__PJ.touch();clearTimeout(shT);shT=setTimeout(()=>{if(window.__renderSheets)window.__renderSheets()},300)};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const num=v=>{v=Number(v);return isFinite(v)&&v>0?v:0};
 const fmt=v=>Math.round(v).toLocaleString();
-const UF={m:1,ft:0.3048,in:0.0254,mm:0.001};
+const UF={m:1,ft:0.3048,in:0.0254,mm:0.001},RESN={"1920x1080":"FHD","1920x1200":"WUXGA","2560x1600":"WQXGA","3840x2160":"4K UHD","3840x2400":"4K+"};
 const fin=v=>typeof v==="number"&&isFinite(v);
 const MISS="missing";
 const ft=m=>{const t=m*3.28084,s=t<0?"-":"",a=Math.abs(t),f=Math.floor(a),i=Math.round((a-f)*12);return i===12?`${s}${f+1}'0"`:`${s}${f}'${i}"`};
@@ -537,24 +586,72 @@ function runSelfTests() {
 }
 
 
+/* Lens helpers: a lens's throw ratio depends on the projector body it is fitted to. */
+const pjKey=s=>S.pjs[s.pj]?s.pj:"custom";
+function lensFor(l,key){const t=(l.tr||{})[key];return t?{name:l.name,a:t[0],b:t[1],lb:l.lb??""}:null}
+function lensesFor(key){return S.lenses.map(l=>lensFor(l,key)).filter(Boolean)}
+/* Lens choice: the one picked, or (Auto) the first zoom lens that reaches the available throw, else one around 2:1. */
+function pickLens(s,key,needTR){const list=lensesFor(key);if(!list.length)return{L:null,auto:!s.ln};
+  if(s.ln){const f=list.find(l=>l.name===s.ln);if(f)return{L:f,auto:false}}
+  const ok=list.filter(l=>num(l.a)>0&&num(l.b)>=num(l.a));if(!ok.length)return{L:list[0],auto:true};
+  if(needTR){const z=ok.filter(l=>lensFits(l,needTR)).sort((a,b)=>(num(b.b)-num(b.a))-(num(a.b)-num(a.a)));if(z.length)return{L:z[0],auto:true}}
+  const two=ok.find(l=>lensFits(l,2));return{L:two||ok[0],auto:true}}
+/* Auto grid: the fewest projectors whose blend gives at least the minimum overlap, using Axion's own rules
+   (canvas fitted to the screen width; vertical overlap from the screen shape). Overlaps above 50 % are not used.
+   One row may spill above and below the screen, up to the Rules limit. Returns columns, rows and the horizontal overlap %. */
+function autoGrid(s){const pw=s.o==="v"?num(s.rh):num(s.rw),ph=s.o==="v"?num(s.rw):num(s.rh),SW=num(s.sw),SH=num(s.sh),m=Math.max(0,Math.min(49,num(s.minov)))/100,lim=1+Math.max(0,num(S.rules.spill))/100;
+  if(!(pw>0&&ph>0&&SW>0&&SH>0))return null;const A=SW/SH,X=ph*A;
+  for(let n=1;n<=80;n++){const ok=[];
+    for(let r=1;r<=n;r++){if(n%r)continue;const c=n/r;let oh=0,ov=0,spill=1;
+      if(r===1){if(c===1){if(pw>X+1e-9)continue;spill=X/pw}
+        else{const shape=(c*pw-X)/(c-1);if(shape>=m*pw)oh=shape;else{oh=m*pw;spill=X/(c*pw-(c-1)*oh)}}}
+      else{oh=c>1?m*pw:0;let W=c*pw-(c-1)*oh;ov=(r*ph-W/A)/(r-1);
+        if(ov<m*ph-1e-9){if(c===1)continue;W=(r*ph-(r-1)*m*ph)*A;oh=(c*pw-W)/(c-1);ov=m*ph}}
+      if(spill>lim+1e-9||oh<0||ov<0||oh>=pw*0.5||ov>=ph*0.5)continue;
+      ok.push({c,r,oh,mx:Math.max(c>1?oh/pw:0,r>1?ov/ph:0)})}
+    if(ok.length){ok.sort((a,b)=>a.mx-b.mx||a.r-b.r);const g=ok[0];return{c:g.c,r:g.r,oh:g.c>1?Math.ceil(g.oh/pw*10000-1e-6)/100:0}}}
+  return null}
+function effScreen(s){if(s.grid!=="auto")return s;const g=autoGrid(s);return g?{...s,c:g.c,r:g.r,om:"percent",oh:g.oh,vm:"auto",_auto:1}:{...s,_autoFail:1}}
 /* One screen, all results. Blend math = Axion (calcBlend / calcFit above). Lengths below are in metres. */
-function calc(s){
-  const R=S.rules,u=UF[s.u]||0.3048,P=S.pjs[s.pj]||S.pjs.custom||{name:"Projector",lm:"",w:"",lb:""};
+function calc(s0){const s=effScreen(s0);
+  const R=S.rules,u=UF[s.u]||0.3048,key=pjKey(s),P=S.pjs[key]||{name:"Projector",lm:"",w:"",lb:"",cage:""};
   const rw=Math.round(Number(s.rw)||0),rh=Math.round(Number(s.rh)||0),pw=s.o==="v"?rh:rw,ph=s.o==="v"?rw:rh;
-  const c=Math.max(1,Math.round(num(s.c)||1)),r=Math.max(1,Math.round(num(s.r)||1)),st=Math.max(1,num(s.st)||1);
+  const c=Math.max(1,Math.round(num(s.c)||1)),r=Math.max(1,Math.round(num(s.r)||1)),st=Math.max(1,num(s.st)||1),arr=st>1&&s.arr==="side"?"side":"stacked",bk=st>1&&s.bk==="cold"?"cold":"hot",mult=bk==="cold"?1:st;
+  const red=st>1?`${st} ${arr==="side"?"side by side":"stacked"}, ${bk} backup`:"single";
   const inp={screenW:num(s.sw),screenH:num(s.sh),resW:pw,resH:ph,cols:c,rows:r,overlapMode:s.om==="pixels"?"pixels":"percent",overlapH:Number(s.oh)||0,vertMode:s.vm==="manual"?"manual":"auto",overlapV:Number(s.ov)||0};
   const b=calcBlend(inp),fit=calcFit(inp,b,UNIT_MM[s.u]?s.u:"ft"),errors=b.errors.slice();
   if(!(inp.screenW>0&&inp.screenH>0))errors.unshift("Enter the screen width and height.");
-  const base={P,c,r,st,pw,ph,rw,rh,b,fit,inp,errors,o:s.o};
+  const base={P,pk:key,c,r,st,arr,bk,mult,red,pw,ph,rw,rh,b,fit,inp,errors,o:s.o,auto:!!s._auto,autoFail:!!s._autoFail,eff:s};
   if(!fit||errors.length)return{...base,ok:false};
   const SW=inp.screenW*u,SH=inp.screenH*u,ppm=b.canvasW/SW,Wp=pw/ppm,Hp=ph/ppm,ovH=b.h.blendPx/ppm,ovV=b.v.blendPx/ppm,imgH=b.canvasH/ppm,off=(SH-imgH)/2;
   const xs=Array.from({length:c},(_,i)=>i*(Wp-ovH)),ys=Array.from({length:r},(_,j)=>off+j*(Hp-ovV));
-  const areaFt=Wp*Hp*10.7639,gain=num(s.gain)||1,lm=num(s.lm),lmOk=lm>0,ftL=lmOk?lm*st*R.derate*gain/areaFt:NaN,lux=lmOk?lm*st*R.derate/(Wp*Hp):NaN;
-  const nw=s.o==="v"?Hp:Wp,L=S.lenses[s.lens]||{name:"No lens",a:"",b:""},la=num(L.a),lbb=num(L.b),lensOk=la>0&&lbb>=la,thr=lensOk?[la*nw,lbb*nw]:null,td=num(s.td)*u,needTR=td?td/nw:0;
-  const pos=c*r,nProj=pos*st,sp=Math.max(0,Math.round(Number(s.sp)||0)),watts=num(P.w),lb=num(P.lb),cMax=R.volts*R.amps*R.pf,circPer=watts?Math.ceil(watts/cMax-1e-9):0;
+  const areaFt=Wp*Hp*10.7639,gain=num(s.gain)||1,lm=num(s.lm),lmOk=lm>0,ftL=lmOk?lm*mult*R.derate*gain/areaFt:NaN,lux=lmOk?lm*mult*R.derate/(Wp*Hp):NaN;
+  const nw=s.o==="v"?Hp:Wp,td=num(s.td)*u,needTR=td?td/nw:0,pl=pickLens(s,key,needTR),L=pl.L||{name:"No lens listed for this projector",a:"",b:"",lb:""},la=num(L.a),lbb=num(L.b),lensOk=la>0&&lbb>=la,thr=lensOk?[la*nw,lbb*nw]:null;
+  const pos=c*r,nProj=pos*st,sp=Math.max(0,Math.round(Number(s.sp)||0)),watts=num(P.w),cMax=R.volts*R.amps*R.pf,circPer=watts?Math.ceil(watts/cMax-1e-9):0;
+  const lb=num(P.lb),lensLb=num(L.lb),cage=num(P.cage),unitLb=lb+lensLb+cage,wtOk=lb>0&&lensLb>0&&cage>0;
   return{...base,ok:true,u,SW,SH,a:pw/ph,Wp,Hp,ovH,ovV,spH:0,spV:imgH-SH,imgH,pctH:c>1?b.h.pctShown/100:null,pctV:r>1?b.v.pctShown/100:null,ppm,cw:b.canvasW,ch:b.canvasH,bH:b.h.blendPx,bV:b.v.blendPx,xs,ys,
-    areaFt,gain,lm,lmOk,ftL,nits:ftL*3.426,lux,nw,L,lensOk,thr,td,needTR,pos,nProj,sp,watts,lb,wtOk:lb>0,circ:watts?nProj*circPer:NaN,circPer,kw:watts?nProj*watts/1000:NaN,
-    diag:Math.hypot(Wp,Hp),sdiag:Math.hypot(SW,SH),lens:s.lens,lmTot:lmOk?lm*nProj:NaN}}
+    areaFt,gain,lm,lmOk,ftL,nits:ftL*3.426,lux,nw,L,lensAuto:pl.auto,lensOk,thr,td,needTR,pos,nProj,sp,watts,lb,lensLb,cage,unitLb,wtOk,circ:watts?nProj*circPer:NaN,circPer,kw:watts?nProj*watts/1000:NaN,
+    diag:Math.hypot(Wp,Hp),sdiag:Math.hypot(SW,SH),lmTot:lmOk?lm*pos*mult:NaN}}
+/* Weight text: projector + lens + cage, each part shown as missing when not entered. */
+const wtParts=k=>`projector ${k.lb>0?fmt(k.lb)+" lb":"missing"} + lens ${k.lensLb>0?fmt(k.lensLb)+" lb":"missing"} + cage ${k.cage>0?fmt(k.cage)+" lb":"missing"}`;
+/* Projector recommendation: for each library projector with published lumens, the fewest bodies (auto grid,
+   hot stacks up to 3) that give at least the Rules brightness. Fewest projectors first, then least power. */
+function recommend(s){const R=S.rules,out=[];if(!(num(s.sw)>0&&num(s.sh)>0))return out;
+  for(const key of Object.keys(S.pjs)){if(key==="custom")continue;const p=S.pjs[key],lm=num(p.lm);if(!(lm>0))continue;
+    const res=(p.res&&p.res.length?p.res:["1920x1200"]),cur=`${s.rw}x${s.rh}`,rz=res.includes(cur)?cur:res[0],[rw,rh]=rz.split("x").map(Number);
+    /* keep the screen's redundancy: a cold backup adds no light, so only the projector count changes; a hot stack starts at the count already chosen */
+    const ust=Math.max(1,num(s.st)||1),cold=ust>1&&s.bk==="cold",sts=cold?[ust]:[1,2,3].filter(n=>n>=ust);
+    let best=null;for(const st of sts){if(best)break;const k=calc({...s,pj:key,rw,rh,lm,st,bk:cold?"cold":"hot",grid:"auto",minov:s.grid==="auto"?s.minov:(num(s.minov)||15)});
+      if(k.ok&&fin(k.ftL)&&k.ftL>=R.rec)best={key,name:p.name,rw,rh,st,bk:cold?"cold":"hot",ftL:k.ftL,n:k.nProj,c:k.c,r:k.r,kw:k.kw}}
+    if(best)out.push(best)}
+  return out.sort((a,b)=>a.n-b.n||(fin(a.kw)&&fin(b.kw)?a.kw-b.kw:0)||a.ftL-b.ftL)}
+function renderRec(s){const box=$("recBox");if(!box)return;const R=S.rules,list=recommend(s).slice(0,4);
+  if(!(num(s.sw)>0&&num(s.sh)>0)){box.innerHTML="";return}
+  box.innerHTML=`<p class="rech"><b>Recommended projectors</b> for at least ${R.rec} ft-L on this screen <span class="ttag t-calc">Calculated</span></p>`+
+   (list.length?`<div class="recl">${list.map((o,i)=>`<div class="reci${o.key===s.pj&&num(s.st)===o.st?" on":""}"><span><b>${esc(o.name)}</b> · ${o.rw} x ${o.rh}<br><small>${o.c} x ${o.r}${o.st>1?` · ${o.st} per position, ${o.bk}`:""} = ${o.n} projector${o.n>1?"s":""} · ${o.ftL.toFixed(1)} ft-L${fin(o.kw)?` · ${o.kw.toFixed(1)} kW`:""}</small></span><button class="btn sm" data-rec="${i}">Use</button></div>`).join("")}</div>`
+   :`<p class="note">No projector in the library reaches ${R.rec} ft-L here with up to 3 hot projectors per position. Lower the target in Rules, raise the gain, or add a brighter projector.</p>`)+
+   `<p class="note">Uses the auto grid, rated lumens x ${Math.round(R.derate*100)}%, gain ${num(s.gain)||1}. Your redundancy is kept: with a cold backup only one projector per position counts for brightness; a hot stack adds them up.</p>`;
+  box._list=list}
 const ftLs=k=>fin(k.ftL)?`${k.ftL.toFixed(1)} ft-L`:MISS;
 const thrS=k=>k.thr?`${ft(k.thr[0])}-${ft(k.thr[1])}`:MISS;
 const kwS=k=>fin(k.kw)?`${k.kw.toFixed(1)} kW`:MISS;
@@ -578,13 +675,17 @@ function checks(s,k){const R=S.rules,L=[];
   else if(k.ftL<R.target)L.push(["f",`${k.ftL.toFixed(1)} ft-L is under the ${R.target} ft-L minimum. Stack projectors, use brighter bodies, or raise gain.`]);
   else if(k.ftL>R.max)L.push(["w",`${k.ftL.toFixed(1)} ft-L is very bright for a dim room (over ${R.max} ft-L). Fine for camera and high ambient; otherwise dim the projectors.`]);
   else L.push(["o",`${k.ftL.toFixed(1)} ft-L (${fmt(k.nits)} nits) at ${Math.round(R.derate*100)}% of rated lumens, gain ${k.gain}.`]);
+  if(k.autoFail)L.push(["f",`Auto projector count: no grid up to 80 projectors gives at least ${num(s.minov)}% overlap within the Rules limits. Lower the minimum overlap or switch to Manual.`]);
+  else if(k.auto)L.push(["o",`Auto projector count: ${k.c} x ${k.r} gives ${[k.c>1?pctS(k.pctH)+" across":"",k.r>1?pctS(k.pctV)+" down":""].filter(Boolean).join(" and ")||"a single raster"} (minimum ${num(s.minov)}%).`]);
   if(!k.lensOk)L.push(["w",`${k.L.name}: throw ratio missing. Add it from the manufacturer's lens chart (Brightness and Lens step).`]);
-  else if(k.td){const fits=lensFits(k.L,k.needTR),alt=S.lenses.filter(l=>lensFits(l,k.needTR));
+  else if(k.td){const fits=lensFits(k.L,k.needTR),alt=lensesFor(k.pk).filter(l=>lensFits(l,k.needTR));
     L.push(fits?["o",`${k.L.name} reaches ${both(k.td)} (throw ratio ${k.needTR.toFixed(2)} in ${k.L.a}-${k.L.b}).`]:alt.length?["w",`${k.L.name} can't hit ${both(k.td)} (needs ${k.needTR.toFixed(2)}:1). Use ${alt.map(l=>l.name).join(" or ")}.`]:["f",`No lens in the library with a throw ratio entered gives ${k.needTR.toFixed(2)}:1 for ${both(k.td)}.`])}
   else L.push(["o",`${k.L.name}: ${both(k.thr[0])} to ${both(k.thr[1])} throw. Enter the available throw to check it.`]);
   if(!k.watts)L.push(["w",`${k.P.name}: power missing. Add watts from the spec sheet (Equipment List step) to get circuits.`]);
   if(s.o==="v")L.push(["w","Portrait: confirm the body is rated for portrait operation and plan the frame for it."]);
-  if(k.st>1)L.push(["w",`${k.st}-stack: each position needs a stacking frame and pixel-level convergence. Blend black level rises with the stack.`]);
+  if(k.st>1)L.push(["w",k.arr==="side"?`${k.st} side by side, ${S.rules.sbs} ft apart centre to centre: the outer projector${k.st>2?"s need":" needs"} horizontal lens shift (or warp) to land on the same raster. Check the shift range in the manufacturer's lens calculator.`:`${k.st}-stack: each position needs a stacking frame and pixel-level convergence.`]);
+  if(k.st>1)L.push(["o",k.bk==="hot"?`Hot backup: all ${k.st} projectors per position run together, so brightness is ${k.st} x one projector${k.bk==="hot"?". Blend black level rises with the stack.":""}`:`Cold backup: the backup projector${k.st>2?"s stand":" stands"} by (shuttered or off), so brightness counts one projector. Circuits still count every projector.`]);
+  if(!k.wtOk)L.push(["w",`Weight per projector: ${wtParts(k)}. Enter the missing parts (projector library for the cage, lens library for the lens) to get the full weight.`]);
   if(k.cw>7680||k.ch>4320)L.push(["w",`Canvas ${fmt(k.cw)} x ${fmt(k.ch)} is past 8K. Check the media server output map and render limits.`]);
   L.push(["w","Overlap zones lift the black level. Plan black-level fill or keep content off true black in dark looks."]);
   return L}
@@ -599,15 +700,20 @@ function drawElev(s,k){const svg=$("elev"),W=svg.clientWidth,H=svg.clientHeight;
     const cx=X(k.xs[i]+k.Wp/2),cy=Y(k.ys[j]+k.Hp/2);g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="${Math.max(12,Math.min(22,k.Hp*u/5))}" font-weight="700" fill="${col}">P${n}</text>`}
   for(let i=0;i<k.c-1;i++){const x1=k.xs[i+1],x2=k.xs[i]+k.Wp;if(x2>x1)g+=`<rect x="${X(x1)}" y="${Y(0)}" width="${(x2-x1)*u}" height="${k.SH*u}" fill="url(#hz)"/>`}
   for(let j=0;j<k.r-1;j++){const y1=k.ys[j+1],y2=k.ys[j]+k.Hp;if(y2>y1)g+=`<rect x="${X(0)}" y="${Y(y1)}" width="${k.SW*u}" height="${(y2-y1)*u}" fill="url(#hz)"/>`}
-  const sm=W<480;g+=`<text x="${pad}" y="18" font-size="${sm?12:13}" fill="currentColor" opacity=".75">Screen ${ft(k.SW)} x ${ft(k.SH)}${sm?"":` (${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m)`} · ${k.c} x ${k.r}${k.st>1?" x"+k.st+" stack":""}</text>`;
+  const sm=W<480;g+=`<text x="${pad}" y="18" font-size="${sm?12:13}" fill="currentColor" opacity=".75">Screen ${ft(k.SW)} x ${ft(k.SH)}${sm?"":` (${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m)`} · ${k.c} x ${k.r}${k.st>1?` x${k.st} ${k.arr==="side"?"side by side":"stack"}, ${k.bk}`:""}</text>`;
   g+=`<text x="${pad}" y="${H-24}" font-size="12" fill="var(--red)">Hatched: blend zones${k.c>1?` · H ${pctS(k.pctH)}, ${k.bH} px`:""}${k.r>1?` · V ${pctS(k.pctV)}, ${k.bV} px`:""}</text><text x="${pad}" y="${H-8}" font-size="12" fill="currentColor" opacity=".7">Each raster ${ft(k.Wp)} x ${ft(k.Hp)} · canvas ${fmt(k.cw)} x ${fmt(k.ch)} px${Math.abs(k.spV)>0.005?(k.spV>0?" · spills top/bottom":" · short of screen"):""}</text>`;
   svg.innerHTML=g}
 function drawPlan(s,k){const svg=$("plan"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;if(!k.ok){svg.innerHTML="";return}
   if(!k.td&&!k.thr){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="13">Plan view: enter the available throw, or the lens throw ratio</text>`;return}
-  const d=k.td||(k.thr[0]+k.thr[1])/2,minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),pad=20,top=34,bot=26;
+  const d=k.td||(k.thr[0]+k.thr[1])/2,minX=Math.min(0,...k.xs),maxX=Math.max(k.SW,...k.xs.map(x=>x+k.Wp)),pad=20,top=(k.arr==="side"&&k.st>1)?50:34,bot=26;
   const u=Math.min((W-pad*2)/(maxX-minX),(H-top-bot)/d),ox=(W-(maxX-minX)*u)/2-minX*u,ys=top,yp=top+d*u;let g="";
   g+=`<line x1="${ox}" x2="${ox+k.SW*u}" y1="${ys}" y2="${ys}" stroke="currentColor" stroke-width="3"/>`;
-  k.xs.forEach((x,i)=>{const col=PAL[i%PAL.length],px=ox+(x+k.Wp/2)*u;g+=`<path d="M${px} ${yp} L${ox+x*u} ${ys} L${ox+(x+k.Wp)*u} ${ys} Z" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1"/><rect x="${px-7}" y="${yp-2}" width="14" height="10" rx="2" fill="${col}"/>`});
+  const sbsM=num(S.rules.sbs)*0.3048,side=k.arr==="side"&&k.st>1;
+  k.xs.forEach((x,i)=>{const col=PAL[i%PAL.length],px=ox+(x+k.Wp/2)*u;
+    const offs=side?Array.from({length:k.st},(_,q)=>(q-(k.st-1)/2)*sbsM*u):[0];
+    offs.forEach((o,q)=>{g+=`<path d="M${px+o} ${yp} L${ox+x*u} ${ys} L${ox+(x+k.Wp)*u} ${ys} Z" fill="${col}" fill-opacity="${q?".05":".12"}" stroke="${col}" stroke-width="1"${q?' stroke-dasharray="3 3"':""}/><rect x="${px+o-7}" y="${yp-2}" width="14" height="10" rx="2" fill="${col}"${k.bk==="cold"&&q?' fill-opacity=".45"':""}/>`});
+    if(k.st>1&&!side)g+=`<text x="${px}" y="${yp+20}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">x${k.st}</text>`});
+  if(side)g+=`<text x="${pad}" y="33" font-size="11" fill="currentColor" opacity=".7">${k.st} side by side, ${S.rules.sbs} ft apart · ${k.bk} backup</text>`;
   g+=`<text x="${pad}" y="18" font-size="12" fill="currentColor" opacity=".75">Plan · throw ${both(d)}${k.td?"":" (lens mid-zoom)"} · ${k.L.name}</text><text x="${pad}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${k.r>1?`${k.r} rows stacked vertically at each column · `:""}Screen at top</text>`;
   svg.innerHTML=g}
 
@@ -627,7 +733,7 @@ function renderFx(s,k){const el=$("fxList");if(!el)return;if(!k.b){el.innerHTML=
    +row("Vertical blend",`${b.v.blendPx} px`,(b.v.auto?"Auto: ":"")+(b.v.f.blend||""))+row("Vertical overlap",b.v.single?"n/a":`${fmtNum(b.v.pctShown||0,1)}%`,b.v.f.pct)+row("Canvas height",`${b.canvasH} px`,b.v.f.canvas);
   if(f)o+=row("Pixel size",`${f.pixelMm.toFixed(2)} mm`,`screen width ÷ canvas width = ${fmtNum(s.sw,4)} ${u} ÷ ${b.canvasW} = ${fmtNum(f.pixelMm,3)} mm`)
    +row("One projector image",`${fmtNum(f.projW,2)} x ${fmtNum(f.projH,2)} ${u}`,`native px x pixel size = ${k.pw} x ${k.ph} ÷ ${fmtNum(f.ppu,3)} px per ${u}`)
-   +(k.ok&&fin(k.ftL)?row("Brightness",`${k.ftL.toFixed(1)} ft-L`,`lumens x stack x derate x gain ÷ image area = ${fmt(k.lm)} x ${k.st} x ${S.rules.derate} x ${k.gain} ÷ ${k.areaFt.toFixed(1)} sf`):"");
+   +(k.ok&&fin(k.ftL)?row("Brightness",`${k.ftL.toFixed(1)} ft-L`,`lumens x lit projectors per position x derate x gain ÷ image area = ${fmt(k.lm)} x ${k.mult} x ${S.rules.derate} x ${k.gain} ÷ ${k.areaFt.toFixed(1)} sf${k.st>1?` (${k.bk} backup: ${k.bk==="hot"?"all "+k.st+" lit":"1 lit"})`:""}`):"");
   if(b.errors.length)o=`<p class="miss">${b.errors.map(esc).join("<br>")}</p>`+o;el.innerHTML=o}
 function renderMap(s,k){$("mapT").innerHTML=`Projector map: ${esc(s.name||"screen")} <span class="ttag t-calc">Calculated</span>`;if(!k.ok){$("mapF").innerHTML=$("mapTab").innerHTML=$("lensTab").innerHTML="";return}
   $("mapF").innerHTML=[["Raster",`${k.pw} x ${k.ph}<small>${s.o==="v"?"portrait":"landscape"} · ${k.rw} x ${k.rh} native</small>`],["H blend",`${k.bH} px<small>${k.c>1?both(k.ovH):"single column"}</small>`],["V blend",`${k.bV} px<small>${k.r>1?both(k.ovV):"single row"}</small>`],["Screen",`${ft(k.SW)} x ${ft(k.SH)}<small>${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m · ${ft(k.sdiag)} diag</small>`]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
@@ -635,9 +741,9 @@ function renderMap(s,k){$("mapT").innerHTML=`Projector map: ${esc(s.name||"scree
     rows+=`<tr><td><b>P${n}</b>${k.st>1?` <span class="note">x${k.st}</span>`:""}</td><td>Col ${i+1}, row ${j+1}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${k.pw} x ${k.ph}</td><td class="n">${i?k.bH:0} / ${i<k.c-1?k.bH:0}</td><td class="n">${j?k.bV:0} / ${j<k.r-1?k.bV:0}</td></tr>`}
   $("mapTab").innerHTML=`<thead><tr><th>Projector</th><th>Position</th><th class="n">Canvas X</th><th class="n">Canvas Y</th><th class="n">Raster px</th><th class="n">Blend L / R</th><th class="n">Blend T / B</th></tr></thead><tbody>${rows}</tbody>`;
   const sv=Math.round(k.fit.diffH/2);$("mapN").textContent=`Canvas origin is the top-left of the canvas (${k.cw} x ${k.ch}). X = column x (native width − blend); Y = row x (native height − blend). ${Math.abs(k.spV)>0.005?(k.spV>0?`The canvas is ${Math.abs(Math.round(k.fit.diffH))} px taller than the screen: the screen starts ${sv} px down; mask the rest.`:`The canvas is ${Math.abs(Math.round(k.fit.diffH))} px shorter than the screen.`):"The canvas matches the screen shape."}`;
-  $("lensTab").innerHTML=`<thead><tr><th>Lens</th><th class="n">Throw ratio</th><th class="n">Throw range</th><th>Fits available throw</th></tr></thead><tbody>`+S.lenses.map((l,i)=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a),fitT=!okL?"-":k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-";
-    return`<tr><td>${i===k.lens?"<b>":""}${esc(l.name)}${i===k.lens?"</b> (selected)":""}</td><td class="n">${okL?`${l.a}-${l.b}:1`:mis()}</td><td class="n">${okL?`${ft(num(l.a)*k.nw)} - ${ft(num(l.b)*k.nw)}`:mis()}</td><td>${fitT==="Yes"?"<b>Yes</b>":fitT}</td></tr>`}).join("")+`</tbody>`}
-const ITEMS=[["Projection"],["Projector","proj",0,"Bodies incl. spares"],["Lens","lens",0,"Matched to body; per lens type"],["Stacking frame","stackf",0,"Per stacked position"],["Projector rigging / ground frame","frame",0,"Per position"],
+  $("lensTab").innerHTML=`<thead><tr><th>Lens</th><th class="n">Throw ratio</th><th class="n">Throw range</th><th>Fits available throw</th></tr></thead><tbody>`+lensesFor(k.pk).map(l=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a),fitT=!okL?"-":k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-",sel=l.name===k.L.name;
+    return`<tr><td>${sel?"<b>":""}${esc(l.name)}${sel?"</b> (selected)":""}</td><td class="n">${okL?`${l.a}-${l.b}:1`:mis()}</td><td class="n">${okL?`${ft(num(l.a)*k.nw)} - ${ft(num(l.b)*k.nw)}`:mis()}</td><td>${fitT==="Yes"?"<b>Yes</b>":fitT}</td></tr>`}).join("")+`</tbody>`}
+const ITEMS=[["Projection"],["Projector","proj",0,"Bodies incl. spares"],["Lens","lens",0,"Matched to body; per lens type"],["Stacking / side-by-side frame","stackf",0,"Per position with 2 or 3 projectors"],["Projector rigging / ground frame","frame",0,"Per position"],
  ["Signal"],["Media server outputs (warp + blend)","outs",0,"One output per position; split to stacks"],["Signal run (fiber / HDBaseT / 12G)","sig",10,"Per projector"],["Signal DA / splitter","da",0,"Only for stacks"],
  ["Power"],["Projector feed circuit","circ",0,"Per Rules circuit size; needs projector watts"],["Power cable / stinger","pc",10,"Per projector"],
  ["Screen"],["Screen surface + frame","scr",0,"Size per screen below"],["Masking / drape for spill","mask",0,"Screens with raster spill"]];
@@ -645,40 +751,52 @@ function totals(){const T={},lensBy={},pjBy={};let lm=0,kw=0,lb=0,scr=0,miss={lm
   for(const s of S.screens){const k=calc(s),q=Math.max(1,num(s.qty)||1);if(!k.ok)continue;scr+=q;
     const v={proj:k.nProj+k.sp,lens:k.nProj+k.sp,stackf:k.st>1?k.pos:0,frame:k.pos,outs:k.pos,sig:k.nProj*S.rules.fiber,da:k.st>1?k.pos:0,circ:fin(k.circ)?k.circ:0,pc:k.nProj,scr:1,mask:Math.abs(k.spV)>0.005?1:0};
     for(const key in v)T[key]=(T[key]||0)+v[key]*q;pjBy[k.P.name]=(pjBy[k.P.name]||0)+(k.nProj+k.sp)*q;lensBy[k.L.name]=(lensBy[k.L.name]||0)+(k.nProj+k.sp)*q;
-    if(fin(k.lmTot))lm+=k.lmTot*q;else miss.lm++;if(fin(k.kw))kw+=k.kw*q;else miss.kw++;if(k.wtOk)lb+=(k.nProj+k.sp)*k.lb*q;else miss.lb++}
+    if(fin(k.lmTot))lm+=k.lmTot*q;else miss.lm++;if(fin(k.kw))kw+=k.kw*q;else miss.kw++;if(k.wtOk)lb+=(k.nProj+k.sp)*k.unitLb*q;else miss.lb++}
   return{T,pjBy,lensBy,lm,kw,lb,scr,miss}}
 function renderPL(){const {T,pjBy,lensBy,lm,kw,lb,scr,miss}=totals();let h="";
   ITEMS.forEach((it,i)=>{if(it.length===1){h+=`<tr class="cat"><td colspan="7">${it[0]}</td></tr>`;return}
     const need=T[it[1]]||0,sp=S.spare[i]??it[2],ord=Math.ceil(need*(1+sp/100)-1e-9),hv=S.have[i],diff=hv===undefined||hv===""?"":Number(hv)-ord;
     const sub=it[1]==="proj"?Object.entries(pjBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[1]==="lens"?Object.entries(lensBy).map(([a,b])=>`${b} x ${a}`).join(", "):it[1]==="scr"?S.screens.map(s=>{const k=calc(s);return k.ok?`${s.name}: ${ft(k.SW)} x ${ft(k.SH)}${num(s.qty)>1?" x"+num(s.qty):""}`:""}).filter(Boolean).join("; "):it[3];
     h+=`<tr><td>${esc(it[0])}</td><td class="n">${fmt(need)}</td><td class="n"><input data-sp="${i}" type="number" min="0" inputmode="numeric" value="${sp}" aria-label="Spare percent"></td><td class="n"><b>${fmt(ord)}</b></td><td class="n"><input data-hv="${i}" type="number" min="0" inputmode="numeric" value="${hv??""}" aria-label="On ERF"></td><td class="n ${diff!==""&&diff<0?"short":""}">${diff===""?"":(diff>0?"+":"")+fmt(diff)}</td><td class="note">${esc(sub)}</td></tr>`});
-  $("pl").innerHTML=h;const mm=(v,u,m)=>m?`${v?fmt(v)+" "+u+" + ":""}${m} screen${m>1?"s":""} missing`:`${fmt(v)} ${u}`;$("plsub").textContent=`${scr} screens · ${T.proj||0} projectors incl. spares · lumens ${mm(lm,"lm",miss.lm)} · power ${miss.kw?mm(kw,"kW",miss.kw):kw.toFixed(1)+" kW"}${miss.kw?" (circuits count only screens with watts)":""} · projector weight ${mm(lb,"lb",miss.lb)}`}
+  $("pl").innerHTML=h;const mm=(v,u,m)=>m?`${v?fmt(v)+" "+u+" + ":""}${m} screen${m>1?"s":""} missing`:`${fmt(v)} ${u}`;$("plsub").textContent=`${scr} screens · ${T.proj||0} projectors incl. spares · lumens ${mm(lm,"lm",miss.lm)} · power ${miss.kw?mm(kw,"kW",miss.kw):kw.toFixed(1)+" kW"}${miss.kw?" (circuits count only screens with watts)":""} · weight (projector + lens + cage) ${mm(lb,"lb",miss.lb)}`}
 
-function renderPjLib(){$("pjLib").innerHTML=`<thead><tr><th>Projector</th><th class="n">Lumens</th><th class="n">Watts</th><th class="n">Weight lb</th></tr></thead><tbody>`+
-  Object.keys(S.pjs).map(key=>{const p=S.pjs[key],c=f=>`<td class="n"><input data-pk="${key}" data-pf="${f}" type="number" min="0" step="any" value="${esc(p[f]??"")}" placeholder="missing"></td>`;return`<tr><td><input class="wide" data-pk="${key}" data-pf="name" value="${esc(p.name)}"></td>${c("lm")}${c("w")}${c("lb")}</tr>`}).join("")+`</tbody>`}
-function renderLensLib(){$("lensLib").innerHTML=`<thead><tr><th>Lens</th><th class="n">Min TR</th><th class="n">Max TR</th><th></th></tr></thead><tbody>`+
-  S.lenses.map((l,i)=>`<tr><td><input class="wide" data-li="${i}" data-lf="name" value="${esc(l.name)}"></td><td class="n"><input data-li="${i}" data-lf="a" type="number" step="0.01" min="0" value="${esc(l.a??"")}" placeholder="missing"></td><td class="n"><input data-li="${i}" data-lf="b" type="number" step="0.01" min="0" value="${esc(l.b??"")}" placeholder="missing"></td><td><button class="btn" data-ldel="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></td></tr>`).join("")+`</tbody>`}
-function fillSelects(){$("f_pj").innerHTML=Object.keys(S.pjs).map(k=>`<option value="${k}">${esc(S.pjs[k].name)}</option>`).join("");$("f_lens").innerHTML=S.lenses.map((l,i)=>`<option value="${i}">${esc(l.name)} (${trS(l)})</option>`).join("")}
+function renderPjLib(){$("pjLib").innerHTML=`<thead><tr><th>Projector</th><th class="n">Lumens</th><th class="n">Watts</th><th class="n">Body lb</th><th class="n">Cage lb</th><th>Resolutions</th></tr></thead><tbody>`+
+  Object.keys(S.pjs).map(key=>{const p=S.pjs[key],c=f=>`<td class="n"><input data-pk="${key}" data-pf="${f}" type="number" min="0" step="any" value="${esc(p[f]??"")}" placeholder="missing"></td>`;
+    return`<tr><td><input class="wide" data-pk="${key}" data-pf="name" value="${esc(p.name)}" title="${esc(p.src||"User entered")}"></td>${c("lm")}${c("w")}${c("lb")}${c("cage")}<td><input class="wide" data-pk="${key}" data-pf="res" value="${esc((p.res||[]).join(", "))}" placeholder="e.g. 1920x1200" aria-label="Resolutions"></td></tr>`}).join("")+`</tbody>`}
+function renderLensLib(){const sel=$("lensPj"),cur=sel.value&&S.pjs[sel.value]?sel.value:pjKey(S.screens[S.sel]||{});
+  sel.innerHTML=Object.keys(S.pjs).map(k=>`<option value="${k}">${esc(S.pjs[k].name)} (${lensesFor(k).length})</option>`).join("");sel.value=cur;
+  $("lensLib").innerHTML=`<thead><tr><th>Lens</th><th class="n">Min TR</th><th class="n">Max TR</th><th class="n">Weight lb</th><th></th></tr></thead><tbody>`+
+  S.lenses.map((l,i)=>{const t=(l.tr||{})[cur];if(!t)return"";return`<tr><td><input class="wide" data-li="${i}" data-lf="name" value="${esc(l.name)}"></td><td class="n"><input data-li="${i}" data-lf="a" type="number" step="0.001" min="0" value="${esc(t[0]??"")}" placeholder="missing"></td><td class="n"><input data-li="${i}" data-lf="b" type="number" step="0.001" min="0" value="${esc(t[1]??"")}" placeholder="missing"></td><td class="n"><input data-li="${i}" data-lf="lb" type="number" step="0.1" min="0" value="${esc(l.lb??"")}" placeholder="missing"></td><td><button class="btn" data-ldel="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></td></tr>`}).join("")+`</tbody>`}
+function fillSelects(){$("f_pj").innerHTML=Object.keys(S.pjs).map(k=>`<option value="${k}">${esc(S.pjs[k].name)}</option>`).join("")}
 function renderRules(){$("rules").innerHTML=Object.keys(RLAB).map(k=>`<label>${RLAB[k]}<input data-r="${k}" type="number" step="any" value="${S.rules[k]}"></label>`).join("")}
 
-const FK=["name","qty","u","sw","sh","surf","gain","pj","rw","rh","lm","o","c","r","st","om","oh","vm","ov","lens","td","sp"],TXT=["name","u","surf","pj","o","om","vm"];
-function fillForm(){const s=S.screens[S.sel];for(const k of FK)$("f_"+k).value=s[k]??"";$("form").classList.toggle("vman",s.vm==="manual");
+const FK=["name","qty","u","sw","sh","surf","gain","pj","rw","rh","lm","o","grid","minov","c","r","st","arr","bk","om","oh","vm","ov","ln","td","sp"],TXT=["name","u","surf","pj","o","om","vm","grid","arr","bk","ln"],AUTOF=["c","r","om","oh","vm","ov"];
+function fillForm(){const s=S.screens[S.sel],k=calc(s),au=s.grid==="auto",e=k.eff;
+  const P=S.pjs[pjKey(s)]||{},res=P.res&&P.res.length?P.res:["1920x1080","1920x1200","3840x2160","3840x2400"];
+  $("f_rp").innerHTML=res.map(v=>`<option value="${v}">${v.replace("x"," x ")}${RESN[v]?" "+RESN[v]:""}</option>`).join("")+`<option value="">Custom</option>`;
+  $("f_ln").innerHTML=`<option value="">Auto${k.ok&&k.lensAuto&&k.L?" ("+esc(k.L.name)+")":""}</option>`+lensesFor(pjKey(s)).map(l=>`<option value="${esc(l.name)}">${esc(l.name)} (${trS(l)})</option>`).join("");
+  for(const f of FK){const v=au&&AUTOF.includes(f)?e[f]:s[f];$("f_"+f).value=v??"";$("f_"+f).disabled=au&&AUTOF.includes(f)}
+  if(s.ln&&!lensesFor(pjKey(s)).some(l=>l.name===s.ln))$("f_ln").value="";
+  $("form").classList.toggle("vman",(au?e.vm:s.vm)==="manual");$("form").classList.toggle("isauto",au);$("form").classList.toggle("isred",num(s.st)>1);
+  for(const x of document.querySelectorAll(".sbsv"))x.textContent=S.rules.sbs;
   const rp=`${s.rw}x${s.rh}`;$("f_rp").value=[...$("f_rp").options].some(o=>o.value===rp)?rp:"";
   const px=s.om==="pixels";$("l_oh").textContent=`Horizontal overlap (${px?"px":"%"})`;$("l_ov").textContent=`Vertical overlap (${px?"px":"%"})`;$("f_oh").step=px?"1":"any";$("f_ov").step=px?"1":"any"}
-function renderScreen(){const s=S.screens[S.sel];if(!s)return;const k=calc(s);renderFigs(s,k);renderFx(s,k);drawElev(s,k);drawPlan(s,k);renderMap(s,k);
+function renderScreen(){const s=S.screens[S.sel];if(!s)return;const k=calc(s);renderRec(s);renderFigs(s,k);renderFx(s,k);drawElev(s,k);drawPlan(s,k);renderMap(s,k);
   $("checks").innerHTML=checks(s,k).map(([t,m])=>`<li><span class="dot ${t==="f"?"f":t==="w"?"w":""}"></span><span>${esc(m)}</span></li>`).join("")}
 function renderTabs(){$("tabs").innerHTML=S.screens.map((s,i)=>`<button class="tab" role="tab" aria-selected="${i===S.sel}" data-i="${i}">${esc(s.name||"Screen "+(i+1))}${num(s.qty)>1?" x"+num(s.qty):""}<span class="tabx" data-del="${i}" role="button" aria-label="Delete ${esc(s.name||"screen")}" title="Delete screen">&times;</span></button>`).join("")+`<button class="tab add" id="adds">+ Add screen</button>`;
   $("scrSel").innerHTML=S.screens.map((s,i)=>{const k=calc(s);return`<option value="${i}"${i===S.sel?" selected":""}>${esc(s.name||"Screen "+(i+1))}${num(s.qty)>1?" x"+num(s.qty):""}${k.ok?` · ${ft(k.SW)} x ${ft(k.SH)} · ${k.c} x ${k.r}${k.st>1?" x"+k.st:""}`:""}</option>`}).join("");$("scrPos").textContent=`${S.sel+1} of ${S.screens.length}`}
-function all(){if(!S.screens.length)S.screens.push({...SAMPLE[0],name:"New screen"});S.sel=Math.max(0,Math.min(S.sel,S.screens.length-1));renderTabs();fillSelects();fillForm();renderScreen();renderPL();renderRules();renderPjLib();renderLensLib();$("proj").value=S.proj||"";save()}
+function all(){if(!S.screens.length)S.screens.push({...NEW_SCREEN,name:"New screen"});S.sel=Math.max(0,Math.min(S.sel,S.screens.length-1));renderTabs();fillSelects();fillForm();renderScreen();renderPL();renderRules();renderPjLib();renderLensLib();$("proj").value=S.proj||"";save()}
 
 $("tabs").addEventListener("click",e=>{const x=e.target.closest("[data-del]");if(x){e.stopPropagation();delScreen(+x.dataset.del);return}const b=e.target.closest("button");if(!b)return;if(b.id==="adds"){S.screens.push({...S.screens[S.sel],name:"New screen"});S.sel=S.screens.length-1}else S.sel=+b.dataset.i;all()});
 for(const k of FK)$("f_"+k).addEventListener("input",e=>{const s=S.screens[S.sel],v=e.target.value,old=s.u,oldOm=s.om||"percent";
   s[k]=TXT.includes(k)?v:(v===""?"":Number(v));
   if(k==="u"&&v!==old){const f=(UF[old]||1)/(UF[v]||1);for(const x of["sw","sh","td"])if(s[x]!==""&&s[x]!=null)s[x]=Math.round(s[x]*f*100)/100}
-  if(k==="pj"){const p=S.pjs[v];if(p)s.lm=p.lm??""}
+  if(k==="pj"){const p=S.pjs[v];if(p){s.lm=p.lm??"";const res=p.res||[];if(res.length&&!res.includes(`${s.rw}x${s.rh}`)){const[w,hh]=res[0].split("x").map(Number);s.rw=w;s.rh=hh}}
+    if(s.ln&&!lensesFor(pjKey(s)).some(l=>l.name===s.ln))s.ln=""}
+  if(k==="grid"&&v==="manual"){const e=effScreen({...s,grid:"auto"});for(const f of AUTOF)s[f]=e[f]}
   if(k==="om"&&v!==oldOm){const pw=s.o==="v"?Number(s.rh):Number(s.rw),ph=s.o==="v"?Number(s.rw):Number(s.rh);
     if(v==="pixels"){s.oh=Math.round(pw*(Number(s.oh)||0)/100);s.ov=Math.round(ph*(Number(s.ov)||0)/100)}else{s.oh=pw?Math.round((Number(s.oh)||0)/pw*10000)/100:0;s.ov=ph?Math.round((Number(s.ov)||0)/ph*10000)/100:0}}
-  if(["u","pj","om","vm","rw","rh"].includes(k))fillForm();renderTabs();renderScreen();renderPL();save()});
+  if(["u","pj","om","vm","rw","rh","grid","st","sw","sh","o","minov","td"].includes(k)||s.grid==="auto")fillFormKeep(e.target);renderTabs();renderScreen();renderPL();save()});
 $("f_rp").addEventListener("change",e=>{const v=e.target.value;if(!v)return;const [w,hh]=v.split("x").map(Number),s=S.screens[S.sel];s.rw=w;s.rh=hh;fillForm();renderTabs();renderScreen();renderPL();save()});
 $("dup").onclick=()=>{S.screens.splice(S.sel+1,0,{...S.screens[S.sel],name:(S.screens[S.sel].name||"Screen")+" copy"});S.sel++;all()};
 let lastDel=null,undoT;
@@ -691,11 +809,16 @@ $("proj").addEventListener("input",e=>{S.proj=e.target.value;save()});
 $("rules").addEventListener("input",e=>{const k=e.target.dataset.r;if(k&&e.target.value!==""){S.rules[k]=Number(e.target.value);renderScreen();renderPL();save()}});
 $("resetR").onclick=()=>{S.rules={...DEF_RULES};all()};
 const libVal=t=>t.value===""?"":(Number(t.value)>0?Number(t.value):"");
-$("pjLib").addEventListener("change",e=>{const t=e.target,key=t.dataset.pk,f=t.dataset.pf;if(!key)return;S.pjs[key][f]=f==="name"?t.value:libVal(t);if(f==="lm")for(const s of S.screens)if(s.pj===key)s.lm=S.pjs[key].lm;all()});
-$("lensLib").addEventListener("change",e=>{const t=e.target,i=t.dataset.li,f=t.dataset.lf;if(i==null)return;S.lenses[i][f]=f==="name"?t.value:libVal(t);all()});
-$("lensLib").addEventListener("click",e=>{const b=e.target.closest("[data-ldel]");if(!b||S.lenses.length<2)return;const i=+b.dataset.ldel;S.lenses.splice(i,1);for(const s of S.screens)if(s.lens>=S.lenses.length||s.lens===i)s.lens=0;else if(s.lens>i)s.lens--;all()});
-$("addLens").onclick=()=>{S.lenses.push({name:"New lens",a:"",b:""});all()};
-$("resetL").onclick=()=>{S.lenses=JSON.parse(JSON.stringify(DEF_LENS));for(const s of S.screens)if(s.lens>=S.lenses.length)s.lens=0;all()};
+$("pjLib").addEventListener("change",e=>{const t=e.target,key=t.dataset.pk,f=t.dataset.pf;if(!key)return;const p=S.pjs[key];
+  if(f==="name")p.name=t.value;else if(f==="res")p.res=t.value.split(/[,;\s]+/).map(x=>x.toLowerCase().replace("×","x")).filter(x=>/^\d+x\d+$/.test(x));else p[f]=libVal(t);
+  if(f==="lm")for(const s of S.screens)if(s.pj===key)s.lm=p.lm;all()});
+$("lensPj").addEventListener("change",()=>renderLensLib());
+$("lensLib").addEventListener("change",e=>{const t=e.target,i=t.dataset.li,f=t.dataset.lf,key=$("lensPj").value;if(i==null)return;const l=S.lenses[i];
+  if(f==="name"){const old=l.name;l.name=t.value;for(const s of S.screens)if(s.ln===old)s.ln=t.value}else if(f==="lb")l.lb=libVal(t);else{l.tr=l.tr||{};l.tr[key]=l.tr[key]||["",""];l.tr[key][f==="a"?0:1]=libVal(t)}all()});
+$("lensLib").addEventListener("click",e=>{const b=e.target.closest("[data-ldel]");if(!b)return;const i=+b.dataset.ldel,l=S.lenses[i],key=$("lensPj").value;if(!l)return;
+  if(l.tr)delete l.tr[key];if(!l.tr||!Object.keys(l.tr).length){S.lenses.splice(i,1);for(const s of S.screens)if(s.ln===l.name)s.ln=""}all()});
+$("addLens").onclick=()=>{const key=$("lensPj").value||"custom";S.lenses.push({name:"New lens",tr:{[key]:["",""]},lb:""});all()};
+$("resetL").onclick=()=>{S.lenses=JSON.parse(JSON.stringify(DEF_LENS));for(const s of S.screens)if(s.ln&&!S.lenses.some(l=>l.name===s.ln))s.ln="";all()};
 $("pl").addEventListener("change",e=>{const t=e.target;if(t.dataset.sp!==undefined)S.spare[t.dataset.sp]=Number(t.value)||0;if(t.dataset.hv!==undefined)S.have[t.dataset.hv]=t.value;renderPL();save()});
 $("clearHave").onclick=()=>{S.have={};renderPL();save()};
 $("copy").onclick=async()=>{const {T,pjBy,lensBy}=totals(),rows=[["Project",S.proj||""],["App","TD Projection Designer v"+APP_VERSION],[],["Item","Need","Spare %","Order","On ERF","Short/over","Note"]];
@@ -769,7 +892,7 @@ function rasterElev(P,k,box,o={}){const minX=Math.min(0,...k.xs),maxX=Math.max(k
   let n=0;for(let j=0;j<k.r;j++)for(let i=0;i<k.c;i++){const col=RCOL[(i+j)%RCOL.length];n++;P.rect(X(k.xs[i])+0.6,Y(k.ys[j])+0.6,k.Wp*u-1.2,k.Hp*u-1.2,{stroke:col,lw:o.thin?0.7:1.4});
     if(!o.thin){const fs=Math.max(7,Math.min(16,k.Hp*u/6));P.text(X(k.xs[i]+k.Wp/2),Y(k.ys[j]+k.Hp/2)+fs*0.35,"P"+n,{s:fs,f:"cb",fill:col,align:"c"})}}
   return{u,X,Y,x0:X(0),y0:Y(0),x1:X(k.SW),y1:Y(k.SH),bx0:X(minX),bx1:X(maxX),by0:Y(minY),by1:Y(maxY)}}
-const subLine=(s,k)=>`${scrLabel(s)}  |  ${k.c} x ${k.r} grid${k.st>1?`, ${k.st}-stack`:""}  |  ${k.P.name}, ${k.pw} x ${k.ph} ${s.o==="v"?"portrait":"landscape"}  |  ${s.surf==="rear"?"Rear":"Front"} projection`;
+const subLine=(s,k)=>`${scrLabel(s)}  |  ${k.c} x ${k.r} grid${k.st>1?`, ${k.st} ${k.arr==="side"?"side by side":"stacked"} (${k.bk} backup)`:""}  |  ${k.P.name}, ${k.pw} x ${k.ph} ${s.o==="v"?"portrait":"landscape"}  |  ${s.surf==="rear"?"Rear":"Front"} projection`;
 
 function shOverview(P,s,k,ctx){const R=S.rules;
   header(P,"Projection Overview",subLine(s,k),[["Screen",`${ftA(k.SW)} x ${ftA(k.SH)}`,`${k.SW.toFixed(2)} x ${k.SH.toFixed(2)} m`],["Canvas",`${k.cw} x ${k.ch}`,`${k.fit.aspectFrac} (${k.fit.aspect.toFixed(2)}:1)`],["Brightness",ftLs(k),fin(k.nits)?`${fmt(k.nits)} nits`:"enter lumens"]]);
@@ -802,10 +925,10 @@ function shOverview(P,s,k,ctx){const R=S.rules;
     ["Native Resolution",`${k.rw} x ${k.rh}`,"Raster Pixels",`${k.pw} x ${k.ph}`,"Orientation",s.o==="v"?"Portrait":"Landscape"],["Canvas Width",fmt(k.cw)+" px","Canvas Height",fmt(k.ch)+" px","Total Pixels",(k.cw*k.ch/1e6).toFixed(2)+"M"],
     ["H Overlap",k.c>1?pctS(k.pctH):"-","H Blend",k.c>1?k.bH+" px":"-","H Overlap Width",k.c>1?ftA(k.ovH):"-"],["V Overlap",k.r>1?pctS(k.pctV):"-","V Blend",k.r>1?k.bV+" px":"-","V Overlap Height",k.r>1?ftA(k.ovV):"-"],
     ["Pixel Size",k.fit.pixelMm.toFixed(2)+" mm","Pixels / Inch",(k.ppm*0.0254).toFixed(1),"Aspect Ratio",`${k.fit.aspectFrac} (${k.fit.aspect.toFixed(2)}:1)`],["Lens Throw Ratio",k.lensOk?`${k.L.a}-${k.L.b}:1`:MISS,"Throw Min",k.thr?ftA(k.thr[0]):MISS,"Throw Max",k.thr?ftA(k.thr[1]):MISS]],
-    {title:`${k.c} x ${k.r} Blend${k.st>1?`, ${k.st}-Stacked`:""}  -  ${k.P.name}  -  ${k.L.name}`,noHead:1,grid:1,labelCols:[0,2,4],rh:16.2});
+    {title:`${k.c} x ${k.r} Blend${k.st>1?`, ${k.st} ${k.arr==="side"?"Side By Side":"Stacked"} (${k.bk==="hot"?"Hot":"Cold"})`:""}  -  ${k.P.name}  -  ${k.L.name}`,noHead:1,grid:1,labelCols:[0,2,4],rh:16.2});
   // brightness
   bubble(P,580,524,4,"Brightness",k.lmOk?`${Math.round(R.derate*100)}% of rated lumens  |  Confirm with a light meter`:"Lumens missing: enter rated lumens from the spec sheet");
-  tbl(P,600,544,[{h:"Item",w:280},{h:"Value",w:170,a:"r",f:"m"}],[["Rated lumens per projector",k.lmOk?fmt(k.lm)+" lm":MISS],["Projectors per position",String(k.st)],["Lumens on each raster after derate",k.lmOk?fmt(k.lm*k.st*R.derate)+" lm":MISS],
+  tbl(P,600,544,[{h:"Item",w:280},{h:"Value",w:170,a:"r",f:"m"}],[["Rated lumens per projector",k.lmOk?fmt(k.lm)+" lm":MISS],["Projectors per position",k.st>1?`${k.st} ${k.arr==="side"?"side by side":"stacked"}, ${k.bk}`:"1"],["Lumens on each raster after derate",k.lmOk?fmt(k.lm*k.mult*R.derate)+" lm":MISS],
     ["Raster area",`${k.areaFt.toFixed(0)} sf  /  ${(k.Wp*k.Hp).toFixed(1)} m2`],["Screen gain",String(k.gain)],["Brightness",fin(k.ftL)?`${k.ftL.toFixed(1)} ft-L  /  ${fmt(k.nits)} nits`:MISS],["Illuminance on screen",fin(k.lux)?fmt(k.lux)+" lux":MISS],["Target range",`${R.target} to ${R.max} ft-L`]],{noHead:1,rh:14,s:7.8});
   const bx2=600,bw2=450,maxS=Math.max(R.max*1.2,fin(k.ftL)?k.ftL*1.1:0),by=676;P.rect(bx2,by,bw2,8,{fill:HAIR});P.rect(bx2+bw2*R.target/maxS,by,bw2*(R.max-R.target)/maxS,8,{fill:"#cfe8d6"});
   if(fin(k.ftL))P.rect(bx2,by,Math.min(bw2,bw2*k.ftL/maxS),8,{fill:k.ftL<R.target?RED:k.ftL>R.max?"#d98a00":"#1d8a45"});P.text(bx2,by+20,"0",{s:6.8,fill:MUTE});P.text(bx2+bw2*R.target/maxS,by+20,`${R.target}`,{s:6.8,fill:MUTE,align:"c"});P.text(bx2+bw2*R.max/maxS,by+20,`${R.max} ft-L`,{s:6.8,fill:MUTE,align:"c"});
@@ -818,7 +941,7 @@ function shMap(P,s,k,ctx){const R=S.rules,ck=checks(s,k),fails=ck.filter(c=>c[0]
   const rows=mapRows(k),max=20;let y=tbl(P,CX0,130,[{h:"Proj",w:46,f:"m"},{h:"Position",w:84},{h:"Canvas X",w:62,a:"r",f:"m"},{h:"Canvas Y",w:62,a:"r",f:"m"},{h:"Raster px",w:76,a:"r"},{h:"Blend L / R",w:70,a:"r"},{h:"Blend T / B",w:70,a:"r"}],rows.slice(0,max),{rh:13.5,s:7.6});
   if(rows.length>max){P.text(CX0,y+12,`+ ${rows.length-max} more positions; copy the full map from the app.`,{s:7.2,fill:MUTE});y+=14}
   y+=30;bubble(P,CX0,y,2,"Lens Options",k.td?`Throw available ${ftA(k.td)}, needs ${k.needTR.toFixed(2)}:1`:"Enter the available throw in the app to check fit");y+=18;
-  y=tbl(P,CX0,y,[{h:"Lens",w:170},{h:"Throw ratio",w:80,a:"r",f:"m"},{h:"Throw range",w:150,a:"r"},{h:"Fits",w:70,a:"c",f:"m"}],S.lenses.map((l,i)=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a);return[`${l.name}${i===k.lens?"  (selected)":""}`,okL?`${l.a}-${l.b}:1`:MISS,okL?`${ftA(num(l.a)*k.nw)} - ${ftA(num(l.b)*k.nw)}`:MISS,okL&&k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-"]}),{rh:13.5,s:7.6});
+  y=tbl(P,CX0,y,[{h:"Lens",w:170},{h:"Throw ratio",w:80,a:"r",f:"m"},{h:"Throw range",w:150,a:"r"},{h:"Fits",w:70,a:"c",f:"m"}],lensesFor(k.pk).slice(0,16).map(l=>{const okL=num(l.a)>0&&num(l.b)>=num(l.a);return[`${l.name}${l.name===k.L.name?"  (selected)":""}`,okL?`${l.a}-${l.b}:1`:MISS,okL?`${ftA(num(l.a)*k.nw)} - ${ftA(num(l.b)*k.nw)}`:MISS,okL&&k.td?(lensFits(l,k.needTR)?"Yes":"No"):"-"]}),{rh:13.5,s:7.6});
   P.para(CX0,y+14,"Throw ratios come from the lens library (manufacturer lens charts). Confirm any lens shift in the manufacturer's lens calculator before the advance.",470,{s:6.8,fill:MUTE});
   const HX=540,HW2=CX1-HX;bubble(P,HX,112,3,"Checks","Overlap, coverage, brightness, throw");let hy=142;
   for(const [t,m] of ck){if(hy>520)break;pill(P,HX,hy,t);hy=P.para(HX+54,hy,m,HW2-54,{s:7.6,lh:9.8})+5}
@@ -999,28 +1122,42 @@ function renderBright(s,k){if(!k.ok){$("brC").innerHTML=$("brT").innerHTML=$("br
     $("brT").innerHTML=`<tbody><tr><td>Rated lumens per projector</td><td class="n">${mis()}</td><td>${ttag("mv")}</td></tr></tbody>`;return}
   const cl=k.ftL<R.target?"crit":k.ftL>R.max?"warn":"okc";
   $("brC").innerHTML=tcard("Brightness",`${k.ftL.toFixed(1)} ft-L`,`target ${R.target}-${R.max} ft-L`,cl)+tcard("Luminance",`${fmt(k.nits)} nits`,"cd/m²")+tcard("Illuminance",`${fmt(k.lux)} lux`,"on the screen")+
-    tcard("Lumens per image",fmt(k.lm*k.st*R.derate),`${k.st} x ${fmt(k.lm)} lm x ${Math.round(R.derate*100)}%`)+tcard("Projector image area",`${k.areaFt.toFixed(0)} sf`,`${(k.Wp*k.Hp).toFixed(1)} m²`)+tcard("Total on screen",`${fmt(k.lmTot)} lm`,`${k.nProj} projectors, rated`);
+    tcard("Lumens per image",fmt(k.lm*k.mult*R.derate),`${k.mult} lit x ${fmt(k.lm)} lm x ${Math.round(R.derate*100)}%${k.st>1?` · ${k.bk} backup`:""}`)+tcard("Projector image area",`${k.areaFt.toFixed(0)} sf`,`${(k.Wp*k.Hp).toFixed(1)} m²`)+tcard("Total on screen",`${fmt(k.lmTot)} lm`,`${k.pos*k.mult} lit projectors, rated`);
   const mx=Math.max(R.max*1.2,k.ftL*1.1),p=v=>`${Math.min(100,v/mx*100)}%`;
   $("brBar").innerHTML=`<div class="meter" style="height:14px"><span style="position:absolute;left:${p(R.target)};width:calc(${p(R.max)} - ${p(R.target)});top:0;bottom:0;background:color-mix(in srgb,var(--ok) 25%,transparent)"></span><i class="${k.ftL<R.target?"f":k.ftL>R.max?"w":""}" style="width:${p(k.ftL)};position:relative"></i></div><p class="note" style="display:flex;justify-content:space-between"><span>0</span><span>Target band ${R.target}-${R.max} ft-L shaded</span><span>${Math.round(mx)} ft-L</span></p>`;
-  $("brT").innerHTML=`<thead><tr><th>Item</th><th class="n">Value</th><th>Source</th></tr></thead><tbody>`+[["Rated lumens per projector",`${fmt(k.lm)} lm`,"mv"],["Projectors per position",String(k.st),"calc"],["Derate (Rules and Settings)",`${Math.round(R.derate*100)}%`,"calc"],
-    ["Lumens on each image",`${fmt(k.lm*k.st*R.derate)} lm`,"calc"],["Projector image size",`${ft(k.Wp)} x ${ft(k.Hp)}`,"calc"],["Screen gain",String(k.gain),"mv"],["Brightness",`${k.ftL.toFixed(1)} ft-L / ${fmt(k.nits)} nits`,"calc"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]}</b></td><td>${ttag(r[2])}</td></tr>`).join("")+`</tbody>`}
+  $("brT").innerHTML=`<thead><tr><th>Item</th><th class="n">Value</th><th>Source</th></tr></thead><tbody>`+[["Rated lumens per projector",`${fmt(k.lm)} lm`,"mv"],["Projectors per position",`${k.st}${k.st>1?` (${k.arr==="side"?"side by side":"stacked"}, ${k.bk})`:""}`,"calc"],["Lit for brightness",String(k.mult),"calc"],["Derate (Rules and Settings)",`${Math.round(R.derate*100)}%`,"calc"],
+    ["Lumens on each image",`${fmt(k.lm*k.mult*R.derate)} lm`,"calc"],["Projector image size",`${ft(k.Wp)} x ${ft(k.Hp)}`,"calc"],["Screen gain",String(k.gain),"mv"],["Brightness",`${k.ftL.toFixed(1)} ft-L / ${fmt(k.nits)} nits`,"calc"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]}</b></td><td>${ttag(r[2])}</td></tr>`).join("")+`</tbody>`}
 function renderPow(s,k){if(!k.ok){$("powC").innerHTML=$("powT").innerHTML="";return}const R=S.rules,q=Math.max(1,num(s.qty)||1);
   $("powC").innerHTML=tcard("Total power",kwS(k),k.watts?`${fmt(k.watts)} W each · ${ttag("mv")}`:`add watts for ${esc(k.P.name)}`,k.watts?"":"warn")+tcard("Circuits",fin(k.circ)?String(k.circ):MISS,`${R.amps} A @ ${R.volts} V${k.watts?`, ${k.circPer} per projector`:""}`)+tcard("Projectors",`${k.nProj}${k.sp?" + "+k.sp:""}`,k.sp?"in use + spare":`${k.pos} positions`)+
-    tcard("Signal runs",String(k.nProj*R.fiber),"fiber / HDBaseT / 12G")+tcard("Media server outputs",String(k.pos),k.st>1?`split to ${k.st}-stacks`:"one per position")+tcard("Projector weight",k.wtOk?`${fmt((k.nProj+k.sp)*k.lb)} lb`:MISS,k.wtOk?`${fmt(k.lb)} lb each · ${ttag("mv")}`:"add weight in the projector library",k.wtOk?"":"warn");
+    tcard("Signal runs",String(k.nProj*R.fiber),"fiber / HDBaseT / 12G")+tcard("Media server outputs",String(k.pos),k.st>1?`split to ${k.st} per position`:"one per position")+tcard("Weight (projector + lens + cage)",k.wtOk?`${fmt((k.nProj+k.sp)*k.unitLb)} lb`:MISS,k.wtOk?`${fmt(k.unitLb)} lb each = ${wtParts(k)}`:wtParts(k),k.wtOk?"":"warn");
   $("powT").innerHTML=`<thead><tr><th>Item</th><th class="n">Qty</th><th>Note</th></tr></thead><tbody>`+[["Projector feed circuits",fin(k.circ)?k.circ:MISS,`${R.amps} A ${R.volts} V, under ${Math.round(R.pf*100)}% continuous`],["Power cable / stinger",k.nProj,"One per projector"],
-    ["Signal runs",k.nProj*R.fiber,"Per projector"],["Media server outputs (warp + blend)",k.pos,"One per position"],...(k.st>1?[["Signal DA / splitter",k.pos,"Feeds each stack"]]:[]),["Stacking frames",k.st>1?k.pos:0,k.st>1?"Pixel-level convergence":"Not stacked"],["Projector frames",k.pos,"Rigging or ground frame per position"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]===MISS?mis():r[1]}</b></td><td class="note">${r[2]}</td></tr>`).join("")+`</tbody>`+(q>1?`<tfoot><tr><td colspan="3" class="note">Quantities are for one screen; this screen is used ${q} times.</td></tr></tfoot>`:"")}
+    ["Signal runs",k.nProj*R.fiber,"Per projector"],["Media server outputs (warp + blend)",k.pos,"One per position"],...(k.st>1?[["Signal DA / splitter",k.pos,"Feeds every projector at a position"]]:[]),[k.arr==="side"?"Side-by-side frames":"Stacking frames",k.st>1?k.pos:0,k.st>1?(k.arr==="side"?`${S.rules.sbs} ft centre to centre`:"Pixel-level convergence"):"Single projector"],["Weight per projector",k.wtOk?fmt(k.unitLb)+" lb":MISS,wtParts(k)],["Projector frames",k.pos,"Rigging or ground frame per position"]].map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]===MISS?mis():r[1]}</b></td><td class="note">${r[2]}</td></tr>`).join("")+`</tbody>`+(q>1?`<tfoot><tr><td colspan="3" class="note">Quantities are for one screen; this screen is used ${q} times.</td></tr></tfoot>`:"")}
 /* ===== Projects: one saved project per show, file save/open ===== */
 const PIDX="td-proj-designer-idx",PDAT="td-proj-designer:",V1KEY="tdpd.show",V1KIND="tdprojectiondesigner-show";
 /* Convert a version 1.00 show (saved on this device or as a .tdpd.json file) into a project. */
 function fromV1(o){const u=["ft","in","m","mm"].includes(o.units)?o.units:"ft";
   return{proj:String(o.name||"Imported show"),screens:(Array.isArray(o.screens)?o.screens:[]).map((x,i)=>({name:String(x.name||"Screen "+(i+1)),qty:1,u,sw:Number(x.screenW)||0,sh:Number(x.screenH)||0,surf:"front",gain:1,pj:"custom",
     rw:Number(x.resW)||1920,rh:Number(x.resH)||1200,lm:"",o:"h",c:Number(x.cols)||1,r:Number(x.rows)||1,st:1,om:x.overlapMode==="pixels"?"pixels":"percent",oh:Number(x.overlapH)||0,vm:x.vertMode==="manual"?"manual":"auto",ov:Number(x.overlapV)||0,lens:0,td:"",sp:0}))}}
-const BLANK=()=>({proj:"",screens:[],sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),have:{},spare:{},info:{}});
+/* refill the form without stealing the cursor from the field being typed in */
+function fillFormKeep(t){const id=t&&t.id,a=document.activeElement===t,ss=t&&t.selectionStart;fillForm();if(a&&id){const n=$(id);n.focus();try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(e){}}}
+$("recBox").addEventListener("click",e=>{const b=e.target.closest("[data-rec]");if(!b)return;const o=$("recBox")._list[+b.dataset.rec],s=S.screens[S.sel];if(!o)return;
+  Object.assign(s,{pj:o.key,rw:o.rw,rh:o.rh,lm:S.pjs[o.key].lm,st:o.st,bk:o.bk,grid:"auto",minov:s.grid==="auto"?s.minov:(num(s.minov)||15)});if(s.ln&&!lensesFor(o.key).some(l=>l.name===s.ln))s.ln="";
+  fillForm();renderTabs();renderScreen();renderPL();save()});
+/* Projects saved before 1.07 (libraries with blank values, lenses chosen by list position): bring them up to date.
+   Values the user typed are kept; blank library values are filled from the manufacturer data above. */
+function migrate(d){if((d.libv||0)>=LIBV)return d;d=JSON.parse(JSON.stringify(d));const pjs={};
+  for(const[k,p]of Object.entries(d.pjs||{})){const D=DEF_PJ[k];pjs[k]=D?{...D,...Object.fromEntries(Object.entries(p).filter(([f,v])=>v!==""&&v!=null&&f!=="res")),res:D.res}:{cage:"",res:["1920x1080","1920x1200","3840x2160","3840x2400"],src:"",...p}}
+  const oldL=Array.isArray(d.lenses)?d.lenses:[],lens=JSON.parse(JSON.stringify(DEF_LENS)),nameOf=n=>n==="ET-D75LE50"?"ET-D75LE50 (fixed)":n;
+  for(const l of oldL){if(!l||l.tr)continue;const n=nameOf(l.name||"Lens");if(lens.some(x=>x.name===n))continue;const tr={};if(num(l.a)>0)for(const k of Object.keys({...DEF_PJ,...pjs}))tr[k]=[l.a,l.b];lens.push({name:n,tr,lb:""})}
+  const scr=(Array.isArray(d.screens)?d.screens:[]).map(s=>{const o={arr:"stacked",bk:"hot",grid:"manual",minov:15,...s};if(o.ln==null){const l=oldL[o.lens];o.ln=l?nameOf(l.name):""}delete o.lens;
+    if((o.lm===""||o.lm==null)&&pjs[o.pj]&&num(pjs[o.pj].lm)>0)o.lm=pjs[o.pj].lm;return o});
+  return{...d,pjs:{...DEF_PJ,...pjs},lenses:lens,screens:scr,libv:LIBV}}
+const BLANK=()=>({proj:"",screens:[],sel:0,rules:{...DEF_RULES},lenses:JSON.parse(JSON.stringify(DEF_LENS)),pjs:JSON.parse(JSON.stringify(DEF_PJ)),libv:LIBV,have:{},spare:{},info:{}});
 const PJ={idx:null,stat:"Saved on this device.",ready:false,
   nid(){return"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},
   read(id){try{return JSON.parse(localStorage.getItem(PDAT+id))}catch(e){return null}},
   write(){try{localStorage.setItem(PDAT+this.idx.cur,JSON.stringify(S));localStorage.setItem(PIDX,JSON.stringify(this.idx))}catch(e){this.stat="This browser is not keeping data. Use Save file."}},
-  apply(d,settle){d=d||{};S={...BLANK(),...d,rules:{...DEF_RULES,...(d.rules||{})},pjs:{...DEF_PJ,...(d.pjs||{})},lenses:Array.isArray(d.lenses)&&d.lenses.length?d.lenses:JSON.parse(JSON.stringify(DEF_LENS)),have:d.have||{},spare:d.spare||{}};
+  apply(d,settle){d=migrate(d||{});S={...BLANK(),...d,rules:{...DEF_RULES,...(d.rules||{})},pjs:{...DEF_PJ,...(d.pjs||{})},lenses:Array.isArray(d.lenses)&&d.lenses.length?d.lenses:JSON.parse(JSON.stringify(DEF_LENS)),have:d.have||{},spare:d.spare||{}};
     if(!Array.isArray(S.screens))S.screens=[];S.sel=Math.max(0,Math.min(S.sel||0,S.screens.length-1));
     if(settle&&this.idx&&this.idx.cur)this.write()},  /* settle: store the tidied project now, so opening it does not count as a change */
   load(){try{this.idx=JSON.parse(localStorage.getItem(PIDX))}catch(e){this.idx=null}
@@ -1047,7 +1184,7 @@ function openProjFile(file){const r=new FileReader();r.onload=()=>{try{const j=J
     let name=d.proj||file.name.replace(/\.json$/i,"");if(Object.values(PJ.idx.meta).some(m=>m.name===name))name+=` (opened ${today().slice(5)})`;
     PJ.create(name,{...d,proj:name});PJ.status(`Opened ${file.name} as a new project.`)}catch(e){PJ.status("That file is not a TD Projection Designer project file.")}};r.readAsText(file)}
 $("projSel").addEventListener("change",e=>PJ.open(e.target.value));
-$("pNew").onclick=()=>{PJ.create("New project",{proj:"New project",screens:[{...SAMPLE[1],name:"Screen 1",td:"",sp:0}],rules:{...S.rules},lenses:S.lenses,pjs:S.pjs});tdSet("dashboard");$("proj").focus();$("proj").select()};
+$("pNew").onclick=()=>{PJ.create("New project",{proj:"New project",screens:[{...NEW_SCREEN}],rules:{...S.rules},lenses:S.lenses,pjs:S.pjs,libv:LIBV});tdSet("dashboard");$("proj").focus();$("proj").select()};
 $("pDup").onclick=()=>{const c=JSON.parse(JSON.stringify(S));PJ.create((S.proj||"Project")+" copy",c);PJ.status("Duplicated. Rename it above.")};
 $("pDel").onclick=()=>{$("pConfTxt").textContent=`Delete "${S.proj||"Untitled project"}" from this device? Save a project file first if you may need it.`;$("pConfirm").hidden=false};
 $("pConfNo").onclick=()=>{$("pConfirm").hidden=true};$("pConfYes").onclick=()=>{$("pConfirm").hidden=true;PJ.remove()};
@@ -1135,14 +1272,18 @@ $("ver").textContent="v"+APP_VERSION;
    Laptop (Chrome/Edge): the file is linked once and synced automatically.
    Phone/tablet: Open sync file when you start, Save sync file when you finish.
    This app keeps no private data file on the device, so there is no "Include my data file" box. ===== */
-const NEW_SCREEN_KEYS=["u","sw","sh","rw","rh","c","r","st","om","oh","vm","ov","pj","lm","lens","td","sp","o","surf","gain","qty"];
+/* the starter screens of 1.06 and earlier, as they look after migrate() */
+const OLD_STARTERS=()=>migrate({screens:[{name:"Screen 1",qty:1,u:"ft",sw:54,sh:13.5,surf:"front",gain:1,pj:"rz21",rw:1920,rh:1200,lm:"",o:"h",c:3,r:1,st:2,om:"percent",oh:25,vm:"auto",ov:0,lens:3,td:"",sp:0},
+  {name:"New screen",qty:1,u:"m",sw:12,sh:3,surf:"front",gain:1,pj:"custom",rw:1920,rh:1200,lm:10000,o:"h",c:3,r:1,st:1,om:"percent",oh:25,vm:"auto",ov:0,lens:2,td:"",sp:0}],
+  lenses:[{name:"ET-D75LE50"},{name:"ET-D75LE6"},{name:"ET-D75LE10"},{name:"ET-D75LE20"},{name:"ET-D75LE30"},{name:"ET-D75LE40"}],pjs:{}}).screens;
+const NEW_SCREEN_KEYS=["u","sw","sh","rw","rh","c","r","st","arr","bk","grid","minov","om","oh","vm","ov","pj","lm","ln","td","sp","o","surf","gain","qty"];
 const SYNC={handle:null,timer:null,busy:false,ok:false,name:"TD-Projection-Sync.json",KIND:"tdprojectiondesigner-sync",
   canLink:typeof window.showOpenFilePicker==="function"&&typeof window.showSaveFilePicker==="function",
   /* an empty placeholder: "Untitled project" / "New project" with no screens or only the untouched starter screen, or the untouched sample project */
   blank(d){if(!d)return true;if(d.proj==="Sample project"&&JSON.stringify(d.screens)===JSON.stringify(SAMPLE))return true;  /* untouched sample */
     if(!/^(Untitled|New) project$/.test(d.proj||"Untitled project"))return false;const sc=Array.isArray(d.screens)?d.screens:[];
     if(!sc.length)return true;if(sc.length>1)return false;const a=sc[0];
-    return[{...SAMPLE[1],name:"Screen 1",td:"",sp:0},{...SAMPLE[0],name:"New screen"}].some(t=>a.name===t.name&&NEW_SCREEN_KEYS.every(k=>String(a[k]??"")===String(t[k]??"")))},  /* the two starter screens */
+    return[{...NEW_SCREEN},{...NEW_SCREEN,name:"New screen"},...OLD_STARTERS()].some(t=>a.name===t.name&&NEW_SCREEN_KEYS.every(k=>String(a[k]??"")===String(t[k]??"")))},  /* the two starter screens */
   build(){PJ.write();const projects={};
     for(const id of Object.keys(PJ.idx.meta)){const d=PJ.read(id);if(d&&!this.blank(d))projects[id]={name:PJ.idx.meta[id].name,updated:PJ.idx.meta[id].updated||0,data:d}}
     return{app:"tdprojectiondesigner",kind:this.KIND,appVersion:APP_VERSION,saved:new Date().toISOString(),projects,deleted:PJ.idx.del||{}}},
@@ -1155,7 +1296,7 @@ const SYNC={handle:null,timer:null,busy:false,ok:false,name:"TD-Projection-Sync.
       if(!m||(q.updated||0)>(m.updated||0)){try{localStorage.setItem(PDAT+id,JSON.stringify(q.data))}catch(e){continue}
         idx.meta[id]={name:q.name||q.data.proj||"Project",updated:q.updated||Date.now()};m?r.updated++:r.added++;if(id===idx.cur)cur=true}}
     if(!idx.meta[idx.cur]){const rest=Object.keys(idx.meta).sort((a,b)=>idx.meta[b].updated-idx.meta[a].updated);
-      if(rest.length){idx.cur=rest[0];cur=true}else{PJ.create("Untitled project",{proj:"Untitled project",screens:[{...SAMPLE[1],name:"Screen 1",td:"",sp:0}],rules:S.rules,lenses:S.lenses,pjs:S.pjs});cur=false}}
+      if(rest.length){idx.cur=rest[0];cur=true}else{PJ.create("Untitled project",{proj:"Untitled project",screens:[{...NEW_SCREEN}],rules:S.rules,lenses:S.lenses,pjs:S.pjs,libv:LIBV});cur=false}}
     try{localStorage.setItem(PIDX,JSON.stringify(idx))}catch(e){}
     if(cur){const d=PJ.read(idx.cur);if(d){PJ.apply(d,true);all()}}else PJ.renderSel();
     return r},
@@ -1196,6 +1337,8 @@ $("syNow").onclick=()=>SYNC.now(true);$("syNew").onclick=()=>SYNC.link(true);$("
 $("sySave").onclick=()=>SYNC.saveByHand();$("syOpen").onclick=()=>$("syFile").click();
 $("syFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)SYNC.open(f);e.target.value=""};
 window.__PJ=PJ;PJ.load();tdInit();showSelfTests();all();registerSW();SYNC.start();{let v=location.hash.slice(1);try{v=v||localStorage.getItem("td-proj-view")||"dashboard"}catch(e){}tdSet(v)}
+/* read-only hooks for the automated browser tests */
+window.__td={get S(){return S},calc,recommend,migrate,lensesFor,autoGrid,NEW_SCREEN,SYNC};
 }
 </script>
 </body>

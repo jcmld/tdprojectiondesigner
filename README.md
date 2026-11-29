@@ -6,7 +6,18 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.06)
+## What it does (version 1.07)
+
+### Version 1.07: projectors, redundancy and weight
+- **New projectors:** Panasonic PT-RQ25K and PT-RQ18K. Lumens, watts and body weight for every projector in the library are now filled in from the manufacturer's official spec pages (hover or tap a projector's name in the library to see the source).
+- **Recommended projectors:** as soon as a screen size is entered, the Screen Designer lists the projectors that reach at least **50 ft-L** (change the target in Rules and Settings), fewest projectors first, then least power. Tap **Use** to apply one.
+- **Feet by default:** new screens start in feet.
+- **Projector count Auto:** enter a **minimum overlap %** and the app picks the fewest projectors (columns and rows) that give that overlap or more. Choose **Manual** to set columns and rows yourself.
+- **Resolution per projector:** the resolution list shows only the resolutions the chosen projector supports (first one is native). Edit the list in the projector library.
+- **Redundancy:** 1, 2 or 3 projectors per position, **stacked** or **side by side** (1.5 ft apart centre to centre; change it in Rules). **Hot backup** = all on, brightness adds up. **Cold backup** = standby, brightness counts one projector. Circuits always count every projector.
+- **Lenses per projector:** each projector has its own lens list from the manufacturer's official lens list for that body, one entry per lens model (no duplicates). The lens choice can be **Auto**, which picks a lens that reaches your throw.
+- **Weight = projector + lens + cage.** Projector and lens weights come from the manufacturer; the **cage weight** is yours to enter per model in the projector library. Anything not entered shows as missing.
+- Projects saved with older versions are updated automatically when opened; values you typed are kept.
 
 Version 1.06 shows the gold TD Projection icon in the top bar, next to the app name (as in TD Audio Designer). Version 1.05 added **Sync across devices** (see below). Version 1.04 updates the app icon to the gold TD logo with the PROJECTION wordmark. Version 1.03 finishes the install setup: black theme and background colour, a classic favicon.ico and the iPhone status-bar setting. Version 1.02 added the gold TD app icon (home screen, installed app, browser tab).
 
@@ -43,7 +54,7 @@ Version 1.01 brings the full TD layout (the same as TD LED Wall Designer and TD 
 
 **Projector, lens and power values**
 
-The projector library (lumens, watts, weight) and lens library (minimum and maximum throw ratio) start **blank**. Enter each value from the manufacturer's official spec sheet or lens chart. Until you do, brightness, throw and power show as **missing**; the app never guesses them.
+The projector library (lumens, watts, body weight, resolutions) and lens library (minimum and maximum throw ratio per projector, lens weight) are filled in from the manufacturers' official pages (Panasonic and Barco). Projector Central could not be read by the build tools, so its lens lists were not used; every lens is from the manufacturer's own list for that projector. Values the manufacturer does not publish (some lens weights, the fisheye lens's throw ratio) and the cage weight stay **blank** and show as **missing**; the app never guesses them. Everything is editable.
 
 ### The formulas
 
@@ -115,7 +126,7 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.06**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.07**).
 
 ## Data rules
 
