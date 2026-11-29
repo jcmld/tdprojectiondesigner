@@ -27,6 +27,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.15;margin:0}
 #tdTop{padding-top:max(8px,env(safe-area-inset-top))!important;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:52px}
+#tdTop .tlogo{width:44px;height:44px;border-radius:10px;flex:none;display:block;box-shadow:0 1px 4px rgba(0,0,0,.35)}@media(max-width:760px){#tdTop .tlogo{width:36px;height:36px;border-radius:8px}}
 #tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
@@ -112,6 +113,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
 <body>
 <header id="tdTop">
   <button class="sm" id="tdNavBtn" aria-label="Show or hide the step list">☰</button>
+  <img class="tlogo" src="icons/icon-192.png" alt="TD Projection logo" width="44" height="44">
   <div class="tproj"><h1>TD Projection Designer <span id="ver" style="font-weight:500;color:var(--mute);font-size:13px"></span></h1><small id="tdProj"></small></div>
   <span class="ttag" id="tdStat"></span><span class="ttag" id="chipTests" role="button" tabindex="0" title="Blend-math self-tests"></span><span class="ttag" id="chipOffline"></span><button class="sm" id="btnInstall" hidden>Install app</button>
   <div class="seg" role="group" aria-label="Theme"><button data-th="dark">Dark</button><button data-th="light">Light</button></div>
@@ -297,7 +299,7 @@ td.pass{color:var(--ok);font-weight:700}td.fail{color:var(--crit);font-weight:70
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const APP_VERSION='1.05';
+const APP_VERSION='1.06';
 /* Projector and lens libraries: names only. Lumens, power, weight and throw ratios come ONLY from
    manufacturer spec sheets, so they start blank and show as "missing" until the user enters them. */
 const DEF_PJ={
