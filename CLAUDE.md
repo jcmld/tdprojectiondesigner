@@ -31,7 +31,9 @@ Long-term goals: an 11×17 PDF drawing set with the title block "Prepared by Joh
 
 - `index.html` — **the whole app** (HTML, CSS and JavaScript in one file). No build step, no package manager. Holds `const APP_VERSION`, shown in the header. Since 1.01 it uses the TD Designer layout (numbered steps, side panel, source tags) and builds the PDF drawing set / content guide with pdf-lib (CDN, exact version 1.17.1, listed in `CDN_FILES`) using the built-in PDF Helvetica font, and the .xlsx equipment list with its own small zip writer.
 - `sw.js` — service worker (offline support). Page fetched network-first with a short timeout; everything else cache-first. Its `VERSION` must equal `APP_VERSION`.
-- `manifest.webmanifest` and `icons/` — make the app installable.
+- `manifest.webmanifest`, `icons/` and `favicon.ico` — make the app installable. The top-bar logo is the same icon embedded as a data URI (works offline).
+- `fonts/` — Inter TTFs for the content guide only.
+- Since 1.08 these follow TD LED Wall Designer v2.15: content guide `cgPages`/`cgChrome`/`cgCover`/`cgAll`/`cgWall`/`cgExport`/`cgTips`, `cgOrdered`/`cgRole`/`renderCGOrder` (screen ids in `S.cgOrder`, `s.cgRole`, `s.cgOff`), `cgSeams` (dotted lines at every projector image edge), `WNAMES`/`nameUI`, `equipmentXlsx` (per-screen columns + SUM), `PJ.canon` (ignores key order, `sel`, `id`, blank/false/NaN), top-bar `#tdSync`. New screens come from `newScreen()`; `repairScreen()` fills missing defaults on load.
 - `README.md` — user-facing docs.
 - Use **relative paths only** (the site lives in a sub-folder, `/tdprojectiondesigner/`).
 
@@ -63,7 +65,7 @@ Long-term goals: an 11×17 PDF drawing set with the title block "Prepared by Joh
 ### Offline
 - Must install on phone and laptop and work fully offline, including (later) PDF and Excel export.
 - Outside libraries load from a CDN with **exact version numbers** and are listed in `CDN_FILES` in `sw.js` so they are pre-cached at install.
-- **System fonts only**, no web fonts.
+- **System fonts only** for the app itself, no web fonts from the internet. Exception since 1.08: the Projection Media Content Creation Guide uses the Inter TTF files in `fonts/` (copied from TD LED Wall Designer, SIL Open Font License), loaded from this repo, precached in `sw.js` and embedded in the guide PDF (`FM`/`FN`, `toPDF`).
 
 ### Earlier version
 - If the owner uploads the HTML of the earlier claude.ai artifact version, use it as a reference for features and layout, but rebuild under these rules.

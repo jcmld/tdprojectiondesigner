@@ -6,7 +6,18 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.07)
+## What it does (version 1.08)
+
+### Version 1.08: same standard as TD LED Wall Designer
+- **New app icon** (gold TD with PROJ) on the home screen, browser tab and installed app, and a small copy of it in the top bar next to the app name (built into the page, so it shows offline too).
+- **Project Dashboard:** the Project box comes first, with **Choose project** at the top, then New / Duplicate / Delete, then the project details. Totals come after.
+- **Screen name drop-down:** House Left, Upstage Center, House Right, Delay 1, Delay 2, or **Custom name...** which shows a text box.
+- **Tidier input form:** related inputs share a row, each new group starts a new row, and the boxes line up along the bottom of each row.
+- **New screens get every default** (projector, lens, grid, redundancy, surface and so on), and older saved screens that are missing any of them are repaired when the project opens.
+- **Sync fixes:** a project's "last changed" time only moves when its content really changes, so opening or viewing a project never makes it look newer. A **Reconnect sync file** button appears in the top bar on a laptop whose sync file is linked but not connected, and a **Sync file** button on iPhone / iPad.
+- **Excel equipment list:** one count column per screen (named after it), then **Need (total)** as a SUM formula across those columns, then Spare %, Order, On ERF, Short / over and Note.
+- **Projection Media Content Creation Guide** (Content Guide step), rebuilt in the same layout as the LED app's guide: light pages, navy and red, Inter type. Cover with a screen index, a Main Screens overview, a Delay And Other Screens overview, one page per screen with light dotted lines where each projector's image and blend zones are, Export Configuration and Helpful Tips. Use the arrows to set the screen order, and the drop-down to set each screen as Main or Delay / other (names with Delay, Prompter, Confidence or DSM start as delay / other). File name: "<Project> - Projection Media Content Creation Guide.pdf".
+
 
 ### Version 1.07: projectors, redundancy and weight
 - **New projectors:** Panasonic PT-RQ25K and PT-RQ18K. Lumens, watts and body weight for every projector in the library are now filled in from the manufacturer's official spec pages (hover or tap a projector's name in the library to see the source).
@@ -114,6 +125,16 @@ Keep every project on your laptop, phone and tablet with **one sync file**, `TD-
 - Empty placeholders ("Untitled project" or "New project" with only the starter screen, and the untouched sample project) are not carried over.
 - This app keeps no private data file on the device, so there is no "Include my data file" box (the LED app has one for its Encore data file).
 
+## Install it as an app
+
+TD Projection Designer is a PWA (progressive web app: a website that installs like an app, gets its own icon and window, and works without internet).
+
+- **iPhone / iPad (Safari):** open https://jcmld.github.io/tdprojectiondesigner/ , tap **Share**, then **Add to Home Screen**. It opens full screen with a black status bar and the name **TD Projection**.
+- **Android (Chrome):** open the address, tap the menu (⋮), then **Install app** (or **Add to Home screen**).
+- **Laptop (Chrome or Edge):** open the address and click **Install app** in the app's top bar, or the install icon at the right of the address bar.
+
+What makes it installable: `manifest.webmanifest` (name, black #000000 theme and background, "standalone" window, icons 192, 512 and a maskable 512), a 180 x 180 Apple touch icon, favicon.ico plus 16 and 32 px icons, the Apple home-screen tags, and `sw.js`, the service worker (a small script the browser keeps that lets the app open offline). Every file it needs, including the guide's Inter fonts, is saved on the device at install. All paths are relative, because the site lives in the `/tdprojectiondesigner/` folder.
+
 ## Installing and offline use
 
 After the first visit with internet, the app works with **no connection** (show-site Wi-Fi is unreliable). The **Offline ready** chip in the header confirms the app is stored on the device.
@@ -126,7 +147,11 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.07**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.08**).
+
+## Fonts
+
+The app itself uses the device's own fonts. The Projection Media Content Creation Guide uses **Inter** (SIL Open Font License), from the `fonts/` folder of this repository, the same files as TD LED Wall Designer. They are saved for offline use and built into the guide PDF.
 
 ## Data rules
 
