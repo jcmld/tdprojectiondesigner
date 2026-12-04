@@ -6,7 +6,11 @@ Edge-blended projection planning for corporate events, for technical directors a
 
 Enter each screen's size, the projector's native resolution and the projector grid (columns × rows). The app works out the overlap, blend pixels and total canvas resolution, shows the formula behind every number, and draws a front view of each screen.
 
-## What it does (version 1.08)
+## What it does (version 1.09)
+
+### Version 1.09: new app icon
+- New gold **TD PROJ** icon (projector with its beam on a screen) everywhere the app shows an icon: home screen and installed app, browser tab, Apple touch icon and the small logo in the top bar.
+
 
 ### Version 1.08: same standard as TD LED Wall Designer
 - **New app icon** (gold TD with PROJ) on the home screen, browser tab and installed app, and a small copy of it in the top bar next to the app name (built into the page, so it shows offline too).
@@ -147,7 +151,7 @@ To install it like an app:
 
 Installing and offline use only work from the live site address above, not from a downloaded copy of the HTML file.
 
-When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.08**).
+When a new version is published, the app picks it up the next time it opens with internet and offers **Reload now**. The version number is in the header (for example **v1.09**).
 
 ## Fonts
 
